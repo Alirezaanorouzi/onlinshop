@@ -125,6 +125,12 @@ export default function AdminDashboardPage() {
         >
           تصاویر دسته
         </Link>
+        <Link
+          href="/admin/lookbook"
+          className="rounded-lg border border-white/15 px-4 py-2 text-sm text-cream transition hover:border-gold/40"
+        >
+          عکس ویترین
+        </Link>
         <AdminNewProductLink />
       </div>
 

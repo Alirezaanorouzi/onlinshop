@@ -182,6 +182,27 @@ export async function uploadAdminCategoryImage(
   return data.categories;
 }
 
+export async function uploadAdminLookbookImage(slug: string, file: File) {
+  const form = new FormData();
+  form.set("file", file);
+  form.set("slug", slug);
+  const response = await adminFetch("/api/admin/lookbook", {
+    method: "POST",
+    body: form,
+  });
+  if (!response.ok) throw new Error(await response.text());
+  const data = (await response.json()) as { lookbookImage?: string };
+  return data.lookbookImage ?? "";
+}
+
+export async function deleteAdminLookbookImage(slug: string) {
+  const response = await adminFetch("/api/admin/lookbook", {
+    method: "DELETE",
+    body: JSON.stringify({ slug }),
+  });
+  if (!response.ok) throw new Error(await response.text());
+}
+
 export async function uploadImage(file: File, prefix = "products") {
   const form = new FormData();
   form.set("file", file);

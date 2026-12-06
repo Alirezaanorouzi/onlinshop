@@ -24,6 +24,9 @@ export function AdminNav() {
           >
             تصاویر دسته
           </Link>
+          <Link href="/admin/lookbook" className="text-muted hover:text-cream">
+            عکس ویترین
+          </Link>
           <Link href="/collection/men" className="text-muted hover:text-cream">
             فروشگاه
           </Link>

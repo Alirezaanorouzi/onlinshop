@@ -80,20 +80,6 @@ export function ProductForm({
     }));
   }
 
-  async function uploadLookbookImage(file: File) {
-    setBusy(true);
-    setError(null);
-    try {
-      const prepared = await prepareImageForUpload(file);
-      const url = await uploadImage(prepared, "looks");
-      setForm((prev) => ({ ...prev, lookbookImageUrl: url }));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "آپلود ناموفق");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function uploadGalleryImage(file: File) {
     setBusy(true);
     setError(null);
@@ -370,52 +356,6 @@ export function ProductForm({
                   }
                 })();
               }
-              e.target.value = "";
-            }}
-          />
-        </label>
-      </fieldset>
-
-      <fieldset className="space-y-3 rounded-xl border border-white/10 p-4">
-        <legend className="px-1 text-sm text-muted">عکس ویترین</legend>
-        <p className="text-xs leading-6 text-muted">
-          عکس بدون پس‌زمینه (PNG شفاف) برای دایرهٔ صفحهٔ اول. این تصویر جدا از
-          عکس محصول و عکس دسته است و برش نمی‌شود تا شفافیت آن بماند.
-        </p>
-        {form.lookbookImageUrl ? (
-          <div className="flex items-end gap-3">
-            <div className="relative h-40 w-28 overflow-hidden rounded-xl bg-[linear-gradient(45deg,#16352a_25%,#0f241c_25%,#0f241c_50%,#16352a_50%,#16352a_75%,#0f241c_75%)] bg-[length:16px_16px] ring-1 ring-white/10">
-              <Image
-                src={assetPath(form.lookbookImageUrl)}
-                alt=""
-                fill
-                loading="lazy"
-                className="object-contain object-bottom"
-              />
-            </div>
-            <button
-              type="button"
-              className="text-xs text-muted hover:text-red-300"
-              onClick={() =>
-                setForm((prev) => ({ ...prev, lookbookImageUrl: "" }))
-              }
-            >
-              حذف عکس ویترین
-            </button>
-          </div>
-        ) : null}
-        <label className="flex h-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-white/25 bg-ink/50 transition hover:border-gold/50">
-          <span className="text-xs text-muted">
-            {form.lookbookImageUrl ? "تغییر عکس ویترین" : "افزودن عکس ویترین"}
-          </span>
-          <input
-            type="file"
-            accept="image/png,image/webp,image/*"
-            className="hidden"
-            disabled={busy}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) void uploadLookbookImage(file);
               e.target.value = "";
             }}
           />

@@ -300,6 +300,21 @@ export function upsertProduct(input: {
     .run();
 }
 
+export function setProductLookbookImage(slug: string, imageUrl: string | null) {
+  const db = getDb();
+  const updated = db
+    .update(products)
+    .set({
+      lookbookImageUrl: imageUrl?.trim() || null,
+      updatedAt: new Date(),
+    })
+    .where(eq(products.slug, slug))
+    .run();
+  if (updated.changes === 0) {
+    throw new Error("product not found");
+  }
+}
+
 export function deleteProduct(slug: string) {
   const db = getDb();
   db.delete(products).where(eq(products.slug, slug)).run();
