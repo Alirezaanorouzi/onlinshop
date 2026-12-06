@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { ProductStrip } from "@/components/ProductStrip";
+import { SelectedLooksShowcase } from "@/components/SelectedLooksShowcase";
 import { SnappPayPromo } from "@/components/SnappPayPromo";
-import { getNewestProducts, getProducts, getTopSellingProducts } from "@/lib/catalog-server";
 import { business } from "@/lib/business";
+import { getSelectedLooksForHome } from "@/lib/home-selected-looks";
+import { getNewestProducts, getProducts, getTopSellingProducts } from "@/lib/catalog-server";
 import { homePageH1 } from "@/lib/seo/organization-jsonld";
 import { site } from "@/lib/site";
 
 export function HomePage() {
+  const selectedLooks = getSelectedLooksForHome();
   const newest = getNewestProducts(8);
   const bestSellers = getTopSellingProducts(8);
   const featuredForSnapp =
@@ -17,6 +20,12 @@ export function HomePage() {
 
   return (
     <>
+      <h1 className="sr-only">{homePageH1}</h1>
+
+      {selectedLooks.length > 0 ? (
+        <SelectedLooksShowcase looks={selectedLooks} />
+      ) : null}
+
       {featuredForSnapp ? (
         <section className="mx-auto max-w-6xl px-3 pt-4 pb-2 sm:px-4 sm:pt-5">
           <SnappPayPromo compact featured={featuredForSnapp} />
@@ -25,8 +34,7 @@ export function HomePage() {
 
       <section className="mx-auto max-w-6xl px-3 pb-4 sm:px-4 sm:pb-6">
         <p className="text-[11px] tracking-[0.35em] text-gold">فروشگاه اینترنتی</p>
-        <h1 className="mt-3 text-2xl font-semibold sm:text-4xl">{homePageH1}</h1>
-        <p className="mt-4 max-w-2xl text-sm leading-8 text-cream/85">
+        <p className="mt-3 max-w-2xl text-sm leading-8 text-cream/85 sm:text-base">
           {business.tagline} خرید آنلاین پوشاک آقایان و بانوان با قیمت شفاف و
           ارسال به سراسر کشور.
         </p>
