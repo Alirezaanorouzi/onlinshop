@@ -27,6 +27,9 @@ export function getDb() {
   sqlite = new Database(filePath);
   sqlite.pragma("journal_mode = WAL");
   sqlite.pragma("foreign_keys = ON");
+  /** Cap SQLite page cache (~2 MiB) on small Liara plans. */
+  sqlite.pragma("cache_size = -2000");
+  sqlite.pragma("temp_store = FILE");
 
   db = drizzle(sqlite, { schema });
   return db;

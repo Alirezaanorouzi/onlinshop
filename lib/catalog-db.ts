@@ -5,11 +5,18 @@ import {
   buildCategories,
   getCollection,
   menCategoryImages,
-  productHasStock,
   rowToProduct,
+  variantsFor,
 } from "@/lib/catalog-meta";
 import { normalizeProductGallery } from "@/lib/product-gallery";
-import type { Product } from "@/lib/types";
+import type { CollectionSlug, Product } from "@/lib/types";
+
+function rowHasStock(row: {
+  sizes: string[];
+  colors: Product["colors"];
+}): boolean {
+  return variantsFor(row.sizes, row.colors).some((variant) => variant.inStock);
+}
 
 function mapProductRow(row: typeof products.$inferSelect): Product {
   return {
@@ -40,24 +47,33 @@ export function getProducts(filter?: {
   slugs?: string[];
 }): Product[] {
   const db = getDb();
-  const rows = db.select().from(products).all();
-
+  const conditions = [];
+  if (filter?.slugs?.length) {
+    conditions.push(inArray(products.slug, filter.slugs));
+  }
+  if (filter?.collection) {
+    conditions.push(
+      eq(products.collection, filter.collection as CollectionSlug),
+    );
+  }
+  if (filter?.category) {
+    conditions.push(eq(products.category, filter.category));
+  }
   const query = filter?.query?.trim();
-  return rows
-    .map((row) => mapProductRow(row))
-    .filter((product) => {
-      if (filter?.slugs?.length && !filter.slugs.includes(product.slug)) {
-        return false;
-      }
-      if (filter?.collection && product.collection !== filter.collection) {
-        return false;
-      }
-      if (filter?.category && product.category !== filter.category) {
-        return false;
-      }
-      if (query && !product.name.includes(query)) return false;
-      return true;
-    });
+  if (query) {
+    conditions.push(like(products.name, `%${query}%`));
+  }
+
+  const rows =
+    conditions.length === 0
+      ? db.select().from(products).all()
+      : db
+          .select()
+          .from(products)
+          .where(and(...conditions))
+          .all();
+
+  return rows.map((row) => mapProductRow(row));
 }
 
 export function getProductBySlug(slug: string) {
@@ -127,16 +143,28 @@ export type SitemapCategoryRow = {
 };
 
 export function listCategorySlugsWithProducts(): SitemapCategoryRow[] {
+  const db = getDb();
+  const rows = db
+    .select({
+      collection: products.collection,
+      category: products.category,
+      updatedAt: products.updatedAt,
+      sizes: products.sizes,
+      colors: products.colors,
+    })
+    .from(products)
+    .all();
+
   const byKey = new Map<string, SitemapCategoryRow>();
-  for (const product of getProducts()) {
-    if (!productHasStock(product)) continue;
-    const key = `${product.collection}:${product.category}`;
-    const updatedAt = product.updatedAt ?? new Date(0);
+  for (const row of rows) {
+    if (!rowHasStock(row)) continue;
+    const key = `${row.collection}:${row.category}`;
+    const updatedAt = row.updatedAt ?? new Date(0);
     const existing = byKey.get(key);
     if (!existing || updatedAt > existing.maxUpdatedAt) {
       byKey.set(key, {
-        collection: product.collection,
-        category: product.category,
+        collection: row.collection,
+        category: row.category,
         maxUpdatedAt: updatedAt,
       });
     }
@@ -145,11 +173,22 @@ export function listCategorySlugsWithProducts(): SitemapCategoryRow[] {
 }
 
 export function listProductsForSitemap(): { slug: string; updatedAt: Date }[] {
-  return getProducts()
-    .filter((product) => productHasStock(product))
-    .map((product) => ({
-      slug: product.slug,
-      updatedAt: product.updatedAt ?? new Date(),
+  const db = getDb();
+  const rows = db
+    .select({
+      slug: products.slug,
+      updatedAt: products.updatedAt,
+      sizes: products.sizes,
+      colors: products.colors,
+    })
+    .from(products)
+    .all();
+
+  return rows
+    .filter((row) => rowHasStock(row))
+    .map((row) => ({
+      slug: row.slug,
+      updatedAt: row.updatedAt ?? new Date(),
     }));
 }
 
@@ -159,9 +198,12 @@ export function getCategories(collectionSlug: string) {
   if (!collection) return [];
 
   const rows = db
-    .select()
+    .select({
+      category: products.category,
+      primaryImageUrl: products.primaryImageUrl,
+    })
     .from(products)
-    .where(eq(products.collection, collectionSlug as "men" | "women"))
+    .where(eq(products.collection, collectionSlug as CollectionSlug))
     .all();
 
   const byCategory = new Map<string, string>();

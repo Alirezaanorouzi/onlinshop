@@ -1,7 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
 import { getDb } from "@/db/index";
-import { productHasStock } from "@/lib/catalog-meta";
 import { isSqliteCatalog } from "@/lib/env";
 import * as db from "@/lib/catalog-db";
 import * as json from "@/lib/catalog-json";
@@ -20,19 +20,59 @@ function useSqlite(): boolean {
   return sqliteReady;
 }
 
+function productsFilterKey(filter?: {
+  collection?: string;
+  category?: string;
+  query?: string;
+  slugs?: string[];
+}): string {
+  if (!filter) return "";
+  const slugs = filter.slugs?.length ? [...filter.slugs].sort().join("\0") : "";
+  return [
+    filter.collection ?? "",
+    filter.category ?? "",
+    filter.query?.trim() ?? "",
+    slugs,
+  ].join("|");
+}
+
+const getProductsSqlite = cache((key: string) => {
+  if (!key) return db.getProducts();
+  const [collection, category, query, slugsJoined] = key.split("|");
+  const slugs = slugsJoined ? slugsJoined.split("\0") : undefined;
+  return db.getProducts({
+    collection: collection || undefined,
+    category: category || undefined,
+    query: query || undefined,
+    slugs: slugs?.length ? slugs : undefined,
+  });
+});
+
+const getProductBySlugSqlite = cache((slug: string) =>
+  db.getProductBySlug(slug),
+);
+
+const getNewestProductsSqlite = cache((limit: number) =>
+  db.getNewestProducts(limit),
+);
+
+const getTopSellingProductsSqlite = cache((limit: number) =>
+  db.getTopSellingProducts(limit),
+);
+
 export function getProducts(filter?: {
   collection?: string;
   category?: string;
   query?: string;
   slugs?: string[];
 }) {
-  return useSqlite() ? db.getProducts(filter) : json.getProducts(filter);
+  if (useSqlite()) return getProductsSqlite(productsFilterKey(filter));
+  return json.getProducts(filter);
 }
 
 export function getProductBySlug(slug: string) {
-  return useSqlite()
-    ? db.getProductBySlug(slug)
-    : json.getProductBySlug(slug);
+  if (useSqlite()) return getProductBySlugSqlite(slug);
+  return json.getProductBySlug(slug);
 }
 
 /** Match DB slug when URL encoding or proxies alter the path segment. */
@@ -90,15 +130,13 @@ export function listProductSlugs() {
 }
 
 export function getNewestProducts(limit: number) {
-  return useSqlite()
-    ? db.getNewestProducts(limit)
-    : json.getNewestProducts(limit);
+  if (useSqlite()) return getNewestProductsSqlite(limit);
+  return json.getNewestProducts(limit);
 }
 
 export function getTopSellingProducts(limit: number) {
-  return useSqlite()
-    ? db.getTopSellingProducts(limit)
-    : json.getTopSellingProducts(limit);
+  if (useSqlite()) return getTopSellingProductsSqlite(limit);
+  return json.getTopSellingProducts(limit);
 }
 
 export function listProductsForSitemap() {

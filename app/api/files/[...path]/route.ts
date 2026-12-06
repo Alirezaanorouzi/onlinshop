@@ -1,8 +1,9 @@
-import fs from "node:fs";
+import { createReadStream } from "node:fs";
 import {
   mimeTypeForUploadPath,
   resolveLocalUploadPath,
 } from "@/lib/local-uploads";
+import { Readable } from "node:stream";
 
 export async function GET(
   _request: Request,
@@ -14,7 +15,9 @@ export async function GET(
     return new Response("Not found", { status: 404 });
   }
 
-  const body = fs.readFileSync(absolute);
+  const stream = createReadStream(absolute);
+  const body = Readable.toWeb(stream) as ReadableStream<Uint8Array>;
+
   return new Response(body, {
     headers: {
       "Content-Type": mimeTypeForUploadPath(absolute),
