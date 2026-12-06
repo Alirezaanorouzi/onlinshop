@@ -6,21 +6,66 @@ import { useCallback, useState } from "react";
 import { assetPath } from "@/lib/asset-path";
 import type { Product } from "@/lib/types";
 
-type SlotStyle = {
-  xPercent: number;
+/** Five slots on a ring: front arc (−1, 0, +1) sharp; back (−2, +2) blurred. */
+type RingSlot = {
+  angleDeg: number;
+  depthPx: number;
   scale: number;
   blur: number;
   opacity: number;
   zIndex: number;
 };
 
-const SLOT_BY_OFFSET: Record<number, SlotStyle> = {
-  [-2]: { xPercent: -46, scale: 0.5, blur: 8, opacity: 0.35, zIndex: 1 },
-  [-1]: { xPercent: -24, scale: 0.72, blur: 4, opacity: 0.58, zIndex: 2 },
-  [0]: { xPercent: 0, scale: 1, blur: 0, opacity: 1, zIndex: 10 },
-  [1]: { xPercent: 24, scale: 0.72, blur: 4, opacity: 0.58, zIndex: 2 },
-  [2]: { xPercent: 46, scale: 0.5, blur: 8, opacity: 0.35, zIndex: 1 },
+const RING_SLOT_BY_OFFSET: Record<number, RingSlot> = {
+  [-2]: {
+    angleDeg: -54,
+    depthPx: -95,
+    scale: 0.5,
+    blur: 10,
+    opacity: 0.55,
+    zIndex: 1,
+  },
+  [-1]: {
+    angleDeg: -27,
+    depthPx: 55,
+    scale: 0.86,
+    blur: 0,
+    opacity: 1,
+    zIndex: 6,
+  },
+  [0]: {
+    angleDeg: 0,
+    depthPx: 90,
+    scale: 1,
+    blur: 0,
+    opacity: 1,
+    zIndex: 10,
+  },
+  [1]: {
+    angleDeg: 27,
+    depthPx: 55,
+    scale: 0.86,
+    blur: 0,
+    opacity: 1,
+    zIndex: 6,
+  },
+  [2]: {
+    angleDeg: 54,
+    depthPx: -95,
+    scale: 0.5,
+    blur: 10,
+    opacity: 0.55,
+    zIndex: 1,
+  },
 };
+
+const RING_RADIUS_PERCENT = 44;
+
+function ringTransform(slot: RingSlot): string {
+  const rad = (slot.angleDeg * Math.PI) / 180;
+  const x = Math.sin(rad) * RING_RADIUS_PERCENT;
+  return `translateX(calc(-50% + ${x}%)) translateZ(${slot.depthPx}px) scale(${slot.scale})`;
+}
 
 function circularOffset(index: number, active: number, length: number): number {
   let delta = index - active;
@@ -61,7 +106,7 @@ function CartIcon() {
 export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
   const count = looks.length;
   const [active, setActive] = useState(() =>
-    Math.min(1, Math.max(0, count - 1)),
+    count >= 5 ? 2 : Math.max(0, Math.floor((count - 1) / 2)),
   );
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
 
@@ -145,10 +190,11 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
             aria-hidden
           />
 
-          <div className="relative z-[1] flex h-[min(58vw,28rem)] items-end justify-center [perspective:1200px] sm:h-[26rem]">
+          <div className="relative z-[1] h-[min(58vw,28rem)] [perspective:1100px] sm:h-[26rem]">
+            <div className="relative h-full w-full [transform-style:preserve-3d]">
             {looks.map((product, index) => {
               const offset = circularOffset(index, safeActive, count);
-              const slot = SLOT_BY_OFFSET[offset];
+              const slot = RING_SLOT_BY_OFFSET[offset];
               if (!slot) return null;
 
               const isCenter = offset === 0;
@@ -163,11 +209,11 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
                   onClick={() => {
                     if (!isCenter) setActive(index);
                   }}
-                  className="absolute bottom-[10%] h-[78%] w-[34%] max-w-[11rem] origin-bottom transition-[transform,filter,opacity] duration-500 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold sm:max-w-[12.5rem]"
+                  className="absolute bottom-[10%] left-1/2 h-[78%] w-[30%] max-w-[11rem] origin-bottom transition-[transform,filter,opacity] duration-500 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold sm:max-w-[12.5rem]"
                   style={{
                     zIndex: slot.zIndex,
-                    transform: `translateX(${slot.xPercent}%) scale(${slot.scale})`,
-                    filter: `blur(${slot.blur}px)`,
+                    transform: ringTransform(slot),
+                    filter: slot.blur > 0 ? `blur(${slot.blur}px)` : undefined,
                     opacity: slot.opacity,
                   }}
                 >
@@ -184,6 +230,7 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
                 </button>
               );
             })}
+            </div>
           </div>
 
           {count > 1 ? (
