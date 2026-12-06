@@ -6,66 +6,62 @@ import { useCallback, useState } from "react";
 import { assetPath } from "@/lib/asset-path";
 import type { Product } from "@/lib/types";
 
-/** Five slots on a ring: front arc (−1, 0, +1) sharp; back (−2, +2) blurred. */
-type RingSlot = {
-  angleDeg: number;
-  depthPx: number;
-  scale: number;
+/**
+ * Flat ellipse (reads as a circle seen from above).
+ * Front three (−1, 0, +1) stand lower and stay sharp.
+ * Back two (−2, +2) stand higher on the disc and stay blurred.
+ */
+type CircleSlot = {
+  left: string;
+  bottom: string;
+  height: string;
+  width: string;
   blur: number;
-  opacity: number;
   zIndex: number;
 };
 
-const RING_SLOT_BY_OFFSET: Record<number, RingSlot> = {
-  [-2]: {
-    angleDeg: -54,
-    depthPx: -95,
-    scale: 0.5,
-    blur: 10,
-    opacity: 0.55,
-    zIndex: 1,
-  },
+const CIRCLE_SLOT_BY_OFFSET: Record<number, CircleSlot> = {
   [-1]: {
-    angleDeg: -27,
-    depthPx: 55,
-    scale: 0.86,
+    left: "14%",
+    bottom: "6%",
+    height: "72%",
+    width: "28%",
     blur: 0,
-    opacity: 1,
-    zIndex: 6,
+    zIndex: 7,
+  },
+  [-2]: {
+    left: "32%",
+    bottom: "34%",
+    height: "46%",
+    width: "20%",
+    blur: 7,
+    zIndex: 2,
   },
   [0]: {
-    angleDeg: 0,
-    depthPx: 90,
-    scale: 1,
+    left: "50%",
+    bottom: "0%",
+    height: "84%",
+    width: "30%",
     blur: 0,
-    opacity: 1,
     zIndex: 10,
   },
-  [1]: {
-    angleDeg: 27,
-    depthPx: 55,
-    scale: 0.86,
-    blur: 0,
-    opacity: 1,
-    zIndex: 6,
-  },
   [2]: {
-    angleDeg: 54,
-    depthPx: -95,
-    scale: 0.5,
-    blur: 10,
-    opacity: 0.55,
-    zIndex: 1,
+    left: "68%",
+    bottom: "34%",
+    height: "46%",
+    width: "20%",
+    blur: 7,
+    zIndex: 2,
+  },
+  [1]: {
+    left: "86%",
+    bottom: "6%",
+    height: "72%",
+    width: "28%",
+    blur: 0,
+    zIndex: 7,
   },
 };
-
-const RING_RADIUS_PERCENT = 44;
-
-function ringTransform(slot: RingSlot): string {
-  const rad = (slot.angleDeg * Math.PI) / 180;
-  const x = Math.sin(rad) * RING_RADIUS_PERCENT;
-  return `translateX(calc(-50% + ${x}%)) translateZ(${slot.depthPx}px) scale(${slot.scale})`;
-}
 
 function circularOffset(index: number, active: number, length: number): number {
   let delta = index - active;
@@ -180,21 +176,15 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
             setTouchStartX(null);
           }}
         >
-          {/* Podium */}
           <div
-            className="pointer-events-none absolute inset-x-[8%] bottom-[6%] h-[22%] rounded-[50%] bg-gradient-to-b from-white/25 via-white/10 to-transparent blur-[1px]"
-            aria-hidden
-          />
-          <div
-            className="pointer-events-none absolute inset-x-[12%] bottom-[4%] h-[14%] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.55)_0%,rgba(255,255,255,0.12)_55%,transparent_72%)] shadow-[0_20px_60px_rgba(255,255,255,0.12)]"
+            className="pointer-events-none absolute inset-x-[4%] bottom-[2%] h-[42%] rounded-[50%] border border-white/25 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.72)_0%,rgba(230,236,244,0.35)_42%,rgba(255,255,255,0.08)_68%,transparent_74%)] shadow-[0_28px_50px_rgba(0,0,0,0.45)]"
             aria-hidden
           />
 
-          <div className="relative z-[1] h-[min(58vw,28rem)] [perspective:1100px] sm:h-[26rem]">
-            <div className="relative h-full w-full [transform-style:preserve-3d]">
+          <div className="relative z-[1] h-[min(72vw,32rem)] sm:h-[30rem]">
             {looks.map((product, index) => {
               const offset = circularOffset(index, safeActive, count);
-              const slot = RING_SLOT_BY_OFFSET[offset];
+              const slot = CIRCLE_SLOT_BY_OFFSET[offset];
               if (!slot) return null;
 
               const isCenter = offset === 0;
@@ -209,12 +199,14 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
                   onClick={() => {
                     if (!isCenter) setActive(index);
                   }}
-                  className="absolute bottom-[10%] left-1/2 h-[78%] w-[30%] max-w-[11rem] origin-bottom transition-[transform,filter,opacity] duration-500 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold sm:max-w-[12.5rem]"
+                  className="absolute max-w-[13rem] -translate-x-1/2 origin-bottom transition-[left,bottom,width,height,filter] duration-500 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
                   style={{
+                    left: slot.left,
+                    bottom: slot.bottom,
+                    width: slot.width,
+                    height: slot.height,
                     zIndex: slot.zIndex,
-                    transform: ringTransform(slot),
                     filter: slot.blur > 0 ? `blur(${slot.blur}px)` : undefined,
-                    opacity: slot.opacity,
                   }}
                 >
                   <span className="relative block h-full w-full">
@@ -230,7 +222,6 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
                 </button>
               );
             })}
-            </div>
           </div>
 
           {count > 1 ? (
