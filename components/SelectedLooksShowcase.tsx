@@ -6,6 +6,22 @@ import { useCallback, useState } from "react";
 import { assetPath } from "@/lib/asset-path";
 import type { Product } from "@/lib/types";
 
+/** Photos already exported without a background, keyed by the original file id. */
+const PREPARED_CUTOUTS: { sourceId: string; src: string }[] = [
+  {
+    sourceId: "3cbb4455-a3e5-45d1-bfbd-83bf7c0e14f9",
+    src: "/images/looks/men-pleated-pants.png",
+  },
+];
+
+function lookImage(product: Product): { src: string; prepared: boolean } {
+  const prepared = PREPARED_CUTOUTS.find((item) =>
+    product.image.includes(item.sourceId),
+  );
+  if (prepared) return { src: assetPath(prepared.src), prepared: true };
+  return { src: assetPath(product.image), prepared: false };
+}
+
 /**
  * Flat ellipse (reads as a circle seen from above).
  * Front three (−1, 0, +1) stand lower and stay sharp.
@@ -188,7 +204,7 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
               if (!slot) return null;
 
               const isCenter = offset === 0;
-              const imageSrc = assetPath(product.image);
+              const image = lookImage(product);
 
               return (
                 <button
@@ -210,7 +226,16 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
                   }}
                 >
                   <span className="relative block h-full w-full">
-                    <LookCutoutImage src={imageSrc} alt={product.name} />
+                    {image.prepared ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={image.src}
+                        alt={product.name}
+                        className="h-full w-full object-contain object-bottom drop-shadow-[0_16px_32px_rgba(0,0,0,0.45)]"
+                      />
+                    ) : (
+                      <LookCutoutImage src={image.src} alt={product.name} />
+                    )}
                   </span>
                 </button>
               );
