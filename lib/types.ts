@@ -21,6 +21,8 @@ export type Product = {
   category: string;
   price: number;
   image: string;
+  /** Transparent cutout for the homepage lookbook. Falls back to `image`. */
+  lookbookImage?: string;
   /** Extra gallery shots; falls back to `image` when omitted */
   images?: string[];
   description: string;

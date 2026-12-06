@@ -86,6 +86,7 @@ export function rowToProduct(row: {
   longDescription?: string | null;
   updatedAt?: Date | null;
   primaryImageUrl: string;
+  lookbookImageUrl?: string | null;
   galleryUrls: string[];
   colors: Product["colors"];
   sizes: string[];
@@ -101,6 +102,7 @@ export function rowToProduct(row: {
     category: row.category,
     price: row.price,
     image: primaryImageUrl,
+    lookbookImage: row.lookbookImageUrl?.trim() || undefined,
     images: galleryUrls.length > 1 ? galleryUrls : undefined,
     description: row.description,
     seoTitle: row.seoTitle?.trim() || undefined,

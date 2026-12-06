@@ -19,6 +19,7 @@ export const products = sqliteTable("products", {
   seoDescription: text("seo_description"),
   longDescription: text("long_description"),
   primaryImageUrl: text("primary_image_url").notNull(),
+  lookbookImageUrl: text("lookbook_image_url"),
   galleryUrls: text("gallery_urls", { mode: "json" })
     .$type<string[]>()
     .notNull()

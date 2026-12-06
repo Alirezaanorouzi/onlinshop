@@ -59,6 +59,7 @@ export type ProductInput = {
   seoDescription?: string;
   longDescription?: string;
   primaryImageUrl: string;
+  lookbookImageUrl?: string;
   galleryUrls: string[];
   colors: Color[];
   sizes: string[];

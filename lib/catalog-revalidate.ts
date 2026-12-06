@@ -9,6 +9,7 @@ export function revalidateStorefrontCatalog(options?: {
   previousCollection?: string;
   previousCategory?: string;
 }) {
+  revalidatePath("/");
   revalidatePath("/collection/men");
   revalidatePath("/collection/women");
 

@@ -15,6 +15,9 @@ const PREPARED_CUTOUTS: { sourceId: string; src: string }[] = [
 ];
 
 function lookImage(product: Product): { src: string; prepared: boolean } {
+  if (product.lookbookImage?.trim()) {
+    return { src: assetPath(product.lookbookImage), prepared: true };
+  }
   const prepared = PREPARED_CUTOUTS.find((item) =>
     product.image.includes(item.sourceId),
   );

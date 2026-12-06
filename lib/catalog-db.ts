@@ -32,6 +32,7 @@ function mapProductRow(row: typeof products.$inferSelect): Product {
     longDescription: row.longDescription,
     updatedAt: row.updatedAt,
     primaryImageUrl: row.primaryImageUrl,
+    lookbookImageUrl: row.lookbookImageUrl,
     galleryUrls: row.galleryUrls ?? [],
     colors: row.colors,
     sizes: row.sizes,
@@ -246,6 +247,7 @@ export function upsertProduct(input: {
   seoDescription?: string;
   longDescription?: string;
   primaryImageUrl: string;
+  lookbookImageUrl?: string | null;
   galleryUrls?: string[];
   colors: Product["colors"];
   sizes: string[];
@@ -258,6 +260,7 @@ export function upsertProduct(input: {
   const seoTitle = input.seoTitle?.trim() || null;
   const seoDescription = input.seoDescription?.trim() || null;
   const longDescription = input.longDescription?.trim() || null;
+  const lookbookImageUrl = input.lookbookImageUrl?.trim() || null;
   db.insert(products)
     .values({
       slug: input.slug,
@@ -269,6 +272,7 @@ export function upsertProduct(input: {
       seoTitle,
       seoDescription,
       longDescription,
+      lookbookImageUrl,
       primaryImageUrl,
       galleryUrls,
       colors: input.colors,
@@ -285,6 +289,7 @@ export function upsertProduct(input: {
         seoTitle,
         seoDescription,
         longDescription,
+        lookbookImageUrl,
         primaryImageUrl,
         galleryUrls,
         colors: input.colors,

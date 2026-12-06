@@ -83,6 +83,7 @@ export async function PUT(
     seoTitle: body.seoTitle,
     seoDescription: body.seoDescription,
     longDescription: body.longDescription,
+    lookbookImageUrl: body.lookbookImageUrl,
     primaryImageUrl,
     galleryUrls,
     colors: body.colors,

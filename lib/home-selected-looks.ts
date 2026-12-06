@@ -26,7 +26,10 @@ export function getSelectedLooksForHome(limit = DEFAULT_LIMIT): Product[] {
 }
 
 function hasPreparedCutout(product: Product): boolean {
-  return PREPARED_CUTOUT_IDS.some((id) => product.image.includes(id));
+  return (
+    Boolean(product.lookbookImage?.trim()) ||
+    PREPARED_CUTOUT_IDS.some((id) => product.image.includes(id))
+  );
 }
 
 function takeUnique(products: Product[], limit: number): Product[] {

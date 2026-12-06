@@ -168,6 +168,7 @@ const alterMigrations = [
   `ALTER TABLE products ADD COLUMN seo_title TEXT`,
   `ALTER TABLE products ADD COLUMN seo_description TEXT`,
   `ALTER TABLE products ADD COLUMN long_description TEXT`,
+  `ALTER TABLE products ADD COLUMN lookbook_image_url TEXT`,
 ];
 
 const tableMigrations = [
