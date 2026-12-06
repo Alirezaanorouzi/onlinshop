@@ -1,8 +1,12 @@
 import { assertAdmin } from "@/lib/admin-auth";
-import { getProductBySlug, setProductLookbookImage } from "@/lib/catalog-db";
+import {
+  getProductBySlug,
+  listLookbookSlots,
+  LOOKBOOK_SLOT_COUNT,
+  saveLookbookSlots,
+} from "@/lib/catalog-db";
 import { revalidateStorefrontCatalog } from "@/lib/catalog-revalidate";
 import { isSqliteCatalog } from "@/lib/env";
-import { uploadObject } from "@/lib/storage";
 
 function sqliteRequired() {
   if (isSqliteCatalog()) return null;
@@ -12,7 +16,7 @@ function sqliteRequired() {
   );
 }
 
-export async function POST(request: Request) {
+export async function GET(request: Request) {
   try {
     assertAdmin(request);
   } catch (response) {
@@ -23,48 +27,16 @@ export async function POST(request: Request) {
   const blocked = sqliteRequired();
   if (blocked) return blocked;
 
-  const form = await request.formData();
-  const file = form.get("file");
-  const slug = String(form.get("slug") ?? "").trim();
-  if (!(file instanceof File)) {
-    return Response.json({ error: "Missing file" }, { status: 400 });
-  }
-  if (!slug) {
-    return Response.json({ error: "missing product" }, { status: 400 });
-  }
-
-  const product = getProductBySlug(slug);
-  if (!product) {
-    return Response.json({ error: "Not found" }, { status: 404 });
-  }
-
-  try {
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const uploaded = await uploadObject({
-      buffer,
-      mimeType: file.type || "application/octet-stream",
-      originalName: file.name,
-      prefix: "looks",
-    });
-    setProductLookbookImage(slug, uploaded.publicUrl);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "upload failed";
-    return Response.json({ error: message }, { status: 400 });
-  }
-
-  revalidateStorefrontCatalog({
-    collection: product.collection,
-    category: product.category,
-    productSlug: slug,
-  });
-
-  return Response.json({
-    ok: true,
-    lookbookImage: getProductBySlug(slug)?.lookbookImage ?? "",
-  });
+  return Response.json({ slots: listLookbookSlots() });
 }
 
-export async function DELETE(request: Request) {
+type SlotBody = {
+  slot?: number;
+  productSlug?: string;
+  imageUrl?: string;
+};
+
+export async function PUT(request: Request) {
   try {
     assertAdmin(request);
   } catch (response) {
@@ -75,35 +47,50 @@ export async function DELETE(request: Request) {
   const blocked = sqliteRequired();
   if (blocked) return blocked;
 
-  let body: { slug?: string };
+  let body: { slots?: SlotBody[] };
   try {
-    body = (await request.json()) as { slug?: string };
+    body = (await request.json()) as { slots?: SlotBody[] };
   } catch {
     return Response.json({ error: "invalid json" }, { status: 400 });
   }
 
-  const slug = body.slug?.trim();
-  if (!slug) {
-    return Response.json({ error: "missing product" }, { status: 400 });
+  const incoming = body.slots ?? [];
+  const slots = [];
+  const usedProducts = new Set<string>();
+  for (let slot = 1; slot <= LOOKBOOK_SLOT_COUNT; slot++) {
+    const row = incoming.find((item) => item.slot === slot);
+    const productSlug = row?.productSlug?.trim() ?? "";
+    const imageUrl = row?.imageUrl?.trim() ?? "";
+    if (imageUrl && !productSlug) {
+      return Response.json(
+        { error: `جایگاه ${slot}: محصول را انتخاب کنید` },
+        { status: 400 },
+      );
+    }
+    if (productSlug && !getProductBySlug(productSlug)) {
+      return Response.json(
+        { error: `جایگاه ${slot}: محصول پیدا نشد` },
+        { status: 400 },
+      );
+    }
+    if (productSlug && usedProducts.has(productSlug)) {
+      return Response.json(
+        { error: `جایگاه ${slot}: این محصول در جایگاه دیگری است` },
+        { status: 400 },
+      );
+    }
+    if (productSlug) usedProducts.add(productSlug);
+    if (productSlug && !imageUrl) {
+      return Response.json(
+        { error: `جایگاه ${slot}: عکس ویترین را انتخاب کنید` },
+        { status: 400 },
+      );
+    }
+    slots.push({ slot, productSlug, imageUrl });
   }
 
-  const product = getProductBySlug(slug);
-  if (!product) {
-    return Response.json({ error: "Not found" }, { status: 404 });
-  }
+  saveLookbookSlots(slots);
+  revalidateStorefrontCatalog();
 
-  try {
-    setProductLookbookImage(slug, null);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "delete failed";
-    return Response.json({ error: message }, { status: 400 });
-  }
-
-  revalidateStorefrontCatalog({
-    collection: product.collection,
-    category: product.category,
-    productSlug: slug,
-  });
-
-  return Response.json({ ok: true });
+  return Response.json({ ok: true, slots: listLookbookSlots() });
 }

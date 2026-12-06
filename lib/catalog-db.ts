@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, like } from "drizzle-orm";
-import { categoryImages, products } from "@/db/schema";
+import { categoryImages, lookbookSlots, products } from "@/db/schema";
 import { getDb } from "@/db/index";
 import {
   buildCategories,
@@ -298,6 +298,46 @@ export function upsertProduct(input: {
       },
     })
     .run();
+}
+
+export const LOOKBOOK_SLOT_COUNT = 5;
+
+export type LookbookSlotRow = {
+  slot: number;
+  productSlug: string;
+  imageUrl: string;
+};
+
+export function listLookbookSlots(): LookbookSlotRow[] {
+  const db = getDb();
+  const rows = db.select().from(lookbookSlots).all();
+  const bySlot = new Map(rows.map((row) => [row.slot, row]));
+  return Array.from({ length: LOOKBOOK_SLOT_COUNT }, (_, index) => {
+    const slot = index + 1;
+    const row = bySlot.get(slot);
+    return {
+      slot,
+      productSlug: row?.productSlug?.trim() ?? "",
+      imageUrl: row?.imageUrl?.trim() ?? "",
+    };
+  });
+}
+
+export function saveLookbookSlots(slots: LookbookSlotRow[]) {
+  const db = getDb();
+  const bySlot = new Map(slots.map((slot) => [slot.slot, slot]));
+  for (let slot = 1; slot <= LOOKBOOK_SLOT_COUNT; slot++) {
+    const row = bySlot.get(slot);
+    const productSlug = row?.productSlug.trim() || null;
+    const imageUrl = row?.imageUrl.trim() || null;
+    db.insert(lookbookSlots)
+      .values({ slot, productSlug, imageUrl })
+      .onConflictDoUpdate({
+        target: lookbookSlots.slot,
+        set: { productSlug, imageUrl },
+      })
+      .run();
+  }
 }
 
 export function setProductLookbookImage(slug: string, imageUrl: string | null) {

@@ -172,6 +172,11 @@ const alterMigrations = [
 ];
 
 const tableMigrations = [
+  `CREATE TABLE IF NOT EXISTS lookbook_slots (
+    slot INTEGER PRIMARY KEY,
+    product_slug TEXT,
+    image_url TEXT
+  )`,
   `CREATE TABLE IF NOT EXISTS customer_profiles (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     full_name TEXT NOT NULL DEFAULT '',

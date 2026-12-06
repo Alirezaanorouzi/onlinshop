@@ -1,7 +1,14 @@
 import "server-only";
 
+import { listLookbookSlots } from "@/lib/catalog-db";
 import { productHasStock } from "@/lib/catalog-meta";
-import { getNewestProducts, getProducts, getTopSellingProducts } from "@/lib/catalog-server";
+import {
+  getNewestProducts,
+  getProductBySlug,
+  getProducts,
+  getTopSellingProducts,
+} from "@/lib/catalog-server";
+import { isSqliteCatalog } from "@/lib/env";
 import type { Product } from "@/lib/types";
 
 const DEFAULT_LIMIT = 5;
@@ -9,8 +16,11 @@ const DEFAULT_LIMIT = 5;
 /** Source file ids that already have a transparent lookbook cutout. */
 const PREPARED_CUTOUT_IDS = ["3cbb4455-a3e5-45d1-bfbd-83bf7c0e14f9"];
 
-/** Up to five in-stock products for the homepage lookbook (prefers men's catalog). */
+/** The five saved ویترین slots, in order. Falls back to the catalog when none are saved. */
 export function getSelectedLooksForHome(limit = DEFAULT_LIMIT): Product[] {
+  const saved = savedLookbookLooks();
+  if (saved.length > 0) return saved.slice(0, limit);
+
   const men = getProducts({ collection: "men" })
     .filter(productHasStock)
     .sort(
@@ -23,6 +33,18 @@ export function getSelectedLooksForHome(limit = DEFAULT_LIMIT): Product[] {
   const pool = [...getTopSellingProducts(12), ...getNewestProducts(12)];
   const merged = takeUnique([...fromMen, ...pool], limit);
   return merged;
+}
+
+function savedLookbookLooks(): Product[] {
+  if (!isSqliteCatalog()) return [];
+  const looks: Product[] = [];
+  for (const slot of listLookbookSlots()) {
+    if (!slot.imageUrl || !slot.productSlug) continue;
+    const product = getProductBySlug(slot.productSlug);
+    if (!product) continue;
+    looks.push({ ...product, lookbookImage: slot.imageUrl });
+  }
+  return looks;
 }
 
 function hasPreparedCutout(product: Product): boolean {

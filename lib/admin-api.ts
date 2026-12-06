@@ -182,25 +182,37 @@ export async function uploadAdminCategoryImage(
   return data.categories;
 }
 
-export async function uploadAdminLookbookImage(slug: string, file: File) {
-  const form = new FormData();
-  form.set("file", file);
-  form.set("slug", slug);
-  const response = await adminFetch("/api/admin/lookbook", {
-    method: "POST",
-    body: form,
-  });
+export type AdminLookbookSlot = {
+  slot: number;
+  productSlug: string;
+  imageUrl: string;
+};
+
+export async function listAdminLookbookSlots() {
+  const response = await adminFetch("/api/admin/lookbook");
   if (!response.ok) throw new Error(await response.text());
-  const data = (await response.json()) as { lookbookImage?: string };
-  return data.lookbookImage ?? "";
+  const data = (await response.json()) as { slots: AdminLookbookSlot[] };
+  return data.slots;
 }
 
-export async function deleteAdminLookbookImage(slug: string) {
+export async function saveAdminLookbookSlots(slots: AdminLookbookSlot[]) {
   const response = await adminFetch("/api/admin/lookbook", {
-    method: "DELETE",
-    body: JSON.stringify({ slug }),
+    method: "PUT",
+    body: JSON.stringify({ slots }),
   });
-  if (!response.ok) throw new Error(await response.text());
+  if (!response.ok) {
+    const text = await response.text();
+    let message = text || "ذخیره ناموفق";
+    try {
+      const data = JSON.parse(text) as { error?: string };
+      if (data.error) message = data.error;
+    } catch {
+      /* response was plain text */
+    }
+    throw new Error(message);
+  }
+  const data = (await response.json()) as { slots: AdminLookbookSlot[] };
+  return data.slots;
 }
 
 export async function uploadImage(file: File, prefix = "products") {

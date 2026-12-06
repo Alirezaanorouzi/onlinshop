@@ -31,6 +31,13 @@ export const products = sqliteTable("products", {
     .default(sql`(unixepoch('subsecond') * 1000)`),
 });
 
+/** Homepage circle: exactly five admin-managed looks. */
+export const lookbookSlots = sqliteTable("lookbook_slots", {
+  slot: integer("slot").primaryKey(),
+  productSlug: text("product_slug"),
+  imageUrl: text("image_url"),
+});
+
 export const categoryImages = sqliteTable(
   "category_images",
   {
