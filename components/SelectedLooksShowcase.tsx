@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { LookCutoutImage } from "@/components/LookCutoutImage";
 import { useCallback, useState } from "react";
 import { assetPath } from "@/lib/asset-path";
 import type { Product } from "@/lib/types";
@@ -210,14 +210,7 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
                   }}
                 >
                   <span className="relative block h-full w-full">
-                    <Image
-                      src={imageSrc}
-                      alt={product.name}
-                      fill
-                      priority={isCenter || offset === -1 || offset === 1}
-                      className="object-contain object-bottom drop-shadow-[0_16px_32px_rgba(0,0,0,0.45)]"
-                      sizes="(max-width: 640px) 34vw, 200px"
-                    />
+                    <LookCutoutImage src={imageSrc} alt={product.name} />
                   </span>
                 </button>
               );
