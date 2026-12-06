@@ -39,45 +39,44 @@ type CircleSlot = {
   zIndex: number;
 };
 
-/** Slots are inset so each photo box stays inside the disc, including mid-swap. */
 const CIRCLE_SLOT_BY_OFFSET: Record<number, CircleSlot> = {
   [-1]: {
-    left: "24%",
-    bottom: "10%",
-    height: "58%",
-    width: "22%",
+    left: "14%",
+    bottom: "6%",
+    height: "72%",
+    width: "28%",
     blur: 0,
     zIndex: 7,
   },
   [-2]: {
-    left: "38%",
-    bottom: "36%",
-    height: "40%",
-    width: "16%",
+    left: "32%",
+    bottom: "34%",
+    height: "46%",
+    width: "20%",
     blur: 7,
     zIndex: 2,
   },
   [0]: {
     left: "50%",
-    bottom: "8%",
-    height: "68%",
-    width: "24%",
+    bottom: "0%",
+    height: "84%",
+    width: "30%",
     blur: 0,
     zIndex: 10,
   },
   [2]: {
-    left: "62%",
-    bottom: "36%",
-    height: "40%",
-    width: "16%",
+    left: "68%",
+    bottom: "34%",
+    height: "46%",
+    width: "20%",
     blur: 7,
     zIndex: 2,
   },
   [1]: {
-    left: "76%",
-    bottom: "10%",
-    height: "58%",
-    width: "22%",
+    left: "86%",
+    bottom: "6%",
+    height: "72%",
+    width: "28%",
     blur: 0,
     zIndex: 7,
   },
@@ -196,7 +195,12 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
             setTouchStartX(null);
           }}
         >
-          <div className="relative mx-auto aspect-[2.15/1] w-full max-w-3xl overflow-hidden rounded-[50%] border border-white/25 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.78)_0%,rgba(226,232,240,0.42)_46%,rgba(255,255,255,0.12)_70%,rgba(8,16,28,0.2)_100%)] shadow-[0_28px_50px_rgba(0,0,0,0.45)]">
+          <div
+            className="pointer-events-none absolute inset-x-[4%] bottom-[2%] h-[42%] rounded-[50%] border border-white/25 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.72)_0%,rgba(230,236,244,0.35)_42%,rgba(255,255,255,0.08)_68%,transparent_74%)] shadow-[0_28px_50px_rgba(0,0,0,0.45)]"
+            aria-hidden
+          />
+
+          <div className="relative z-[1] h-[min(72vw,32rem)] sm:h-[30rem]">
             {looks.map((product, index) => {
               const offset = circularOffset(index, safeActive, count);
               const slot = CIRCLE_SLOT_BY_OFFSET[offset];
