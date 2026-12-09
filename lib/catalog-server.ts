@@ -5,6 +5,8 @@ import { getDb } from "@/db/index";
 import { isSqliteCatalog } from "@/lib/env";
 import * as db from "@/lib/catalog-db";
 import * as json from "@/lib/catalog-json";
+import { productHasStock } from "@/lib/catalog-meta";
+import type { Product } from "@/lib/types";
 
 let sqliteReady: boolean | null = null;
 
@@ -70,6 +72,16 @@ export function getProducts(filter?: {
   return json.getProducts(filter);
 }
 
+/** Products with at least one in-stock variant (matches sitemap category URLs). */
+export function getInStockProducts(filter?: {
+  collection?: string;
+  category?: string;
+  query?: string;
+  slugs?: string[];
+}): Product[] {
+  return getProducts(filter).filter(productHasStock);
+}
+
 export function getProductBySlug(slug: string) {
   if (useSqlite()) return getProductBySlugSqlite(slug);
   return json.getProductBySlug(slug);
@@ -112,7 +124,9 @@ export function getCategories(collectionSlug: string) {
 
 export function getCategoriesWithProducts(collectionSlug: string) {
   const productCategories = new Set(
-    getProducts({ collection: collectionSlug }).map((product) => product.category),
+    getInStockProducts({ collection: collectionSlug }).map(
+      (product) => product.category,
+    ),
   );
   return getCategories(collectionSlug).filter((category) =>
     productCategories.has(category.slug),

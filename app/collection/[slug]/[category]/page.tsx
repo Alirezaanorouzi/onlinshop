@@ -8,7 +8,7 @@ import { SnappPayPromo } from "@/components/SnappPayPromo";
 import { getCollection } from "@/lib/catalog";
 import {
   categoryStaticParams,
-  getProducts,
+  getInStockProducts,
 } from "@/lib/catalog-server";
 import {
   getCategoryOgImageUrl,
@@ -32,6 +32,12 @@ export async function generateMetadata({
   const collection = getCollection(slug);
   const category = collection?.categories.find((c) => c.slug === categorySlug);
   if (!collection || !category) return { title: "دسته‌بندی" };
+
+  const inStock = getInStockProducts({
+    collection: slug,
+    category: categorySlug,
+  });
+  if (inStock.length === 0) notFound();
 
   const title = `${category.name} | ${collection.title}`;
   const description = `${category.name} — ${collection.description}`;
@@ -70,7 +76,10 @@ export default async function CategoryPage({
   const category = collection?.categories.find((c) => c.slug === categorySlug);
   if (!collection || !category) notFound();
 
-  const products = getProducts({ collection: slug, category: categorySlug });
+  const products = getInStockProducts({
+    collection: slug,
+    category: categorySlug,
+  });
   if (products.length === 0) notFound();
 
   return (
