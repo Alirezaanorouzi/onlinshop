@@ -45,7 +45,7 @@ export async function POST(request: Request) {
 
   try {
     const { transactionId } = await snappPayVerifyAndSettle(paymentToken);
-    markPaymentPaid(paymentToken, transactionId);
+    await markPaymentPaid(paymentToken, transactionId);
 
     return Response.json({
       ok: true,

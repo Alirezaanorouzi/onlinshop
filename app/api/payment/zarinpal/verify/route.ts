@@ -49,7 +49,7 @@ export async function POST(request: Request) {
       amountTomans: payment.amountTomans,
     });
 
-    markPaymentPaid(authority, String(refId));
+    await markPaymentPaid(authority, String(refId));
 
     return Response.json({
       ok: true,

@@ -87,7 +87,10 @@ export function getPaymentByAuthority(authority: string) {
   };
 }
 
-export function markPaymentPaid(authority: string, refId: string) {
+export async function markPaymentPaid(authority: string, refId: string) {
+  const before = getPaymentByAuthority(authority);
+  const alreadyPaid = before?.status === "paid";
+
   const db = getDb();
   db.update(payments)
     .set({ status: "paid", refId })
@@ -95,11 +98,14 @@ export function markPaymentPaid(authority: string, refId: string) {
     .run();
   setOrderStatusByPaymentAuthority(authority, "paid");
 
-  void import("@/lib/order-owner-notify")
-    .then(({ notifyOwnerOrderPaid }) => notifyOwnerOrderPaid(authority, refId))
-    .catch((err) => {
-      console.error("[order-notify] paid notify failed:", err);
-    });
+  if (alreadyPaid) return;
+
+  try {
+    const { notifyOwnerOrderPaid } = await import("@/lib/order-owner-notify");
+    await notifyOwnerOrderPaid(authority, refId);
+  } catch (err) {
+    console.error("[order-notify] paid notify failed:", err);
+  }
 }
 
 export function markPaymentFailed(authority: string) {

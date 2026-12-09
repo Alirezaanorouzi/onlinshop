@@ -21,6 +21,7 @@
     "db:migrate": "node ./node_modules/tsx/dist/cli.mjs scripts/migrate.ts",
     "db:seed": "node ./node_modules/tsx/dist/cli.mjs scripts/seed.ts",
     "db:seed-admin": "node ./node_modules/tsx/dist/cli.mjs scripts/seed-admin.ts",
+    "sms:test-order-paid": "node ./node_modules/tsx/dist/cli.mjs scripts/test-order-paid-sms.ts",
     "storage:up": "docker compose up -d",
     "storage:down": "docker compose down",
     "storage:init": "tsx scripts/init-seaweed-bucket.ts"
