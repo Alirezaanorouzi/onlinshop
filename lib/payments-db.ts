@@ -95,10 +95,10 @@ export function markPaymentPaid(authority: string, refId: string) {
     .run();
   setOrderStatusByPaymentAuthority(authority, "paid");
 
-  void import("@/lib/order-telegram-notify")
+  void import("@/lib/order-owner-notify")
     .then(({ notifyOwnerOrderPaid }) => notifyOwnerOrderPaid(authority, refId))
     .catch((err) => {
-      console.error("[telegram] order paid notify failed:", err);
+      console.error("[order-notify] paid notify failed:", err);
     });
 }
 

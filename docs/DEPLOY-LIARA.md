@@ -65,6 +65,12 @@ ZARINPAL_MERCHANT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 SITE_URL=https://دامنه-شما.ir
 # اختیاری: ZARINPAL_SANDBOX=true برای تست | ZARINPAL_ACCESS_TOKEN=...
 
+# حسابداری محک — رمز را ساده بنویسید؛ برنامه MD5 می‌فرستد.
+# شناسه پایگاه، شماره بسته، نام کاربری ویزیتور و رمز ویزیتور در لاگین ارسال نمی‌شوند.
+# MAHAK_API=https://mahakacc.mahaksoft.com/API/v3
+# MAHAK_USERNAME=
+# MAHAK_PASSWORD=
+
 # اسنپ‌پی (پرداخت اقساطی) — IP خروجی سرور را در portal.snapppay.ir whitelist کنید
 # SNAPPPAY_BASE_URL=https://api.snapppay.ir
 # SNAPPPAY_CLIENT_ID= ...
@@ -85,6 +91,10 @@ SITE_URL=https://دامنه-شما.ir
 # TELEGRAM_BOT_TOKEN=
 # TELEGRAM_CHAT_ID=-100...
 # TELEGRAM_NOTIFY_ENABLED=true
+
+# پیامک مدیر پس از پرداخت موفق (کاوه‌نگار Lookup — الگوی orderpaid در پنل)
+# KAVENEGAR_ORDER_TEMPLATE=orderpaid
+# KAVENEGAR_ORDER_SMS_ENABLED=true
 ```
 
 ### تصاویر — یکی از دو روش
@@ -150,6 +160,17 @@ npm run db:seed-admin
 (`db:seed-admin` نیاز به `ADMIN_PHONE` در env دارد؛ مایگریت با هر `npm start` خودکار است. بقیهٔ متغیرها — کاوه‌نگار، زرین‌پال، اسنپ‌پی، تلگرام، اینماد — را در **کنسول لیارا → متغیرهای محیطی** کپی کنید.)
 
 **اعلان تلگرام:** `TELEGRAM_BOT_TOKEN` و `TELEGRAM_CHAT_ID` (یا `CHANNEL_ID`) را در env لیارا بگذارید؛ ربات را **ادمین کانال خصوصی** کنید.
+
+**پیامک سفارش به مدیر (کاوه‌نگار):** همان `KAVENEGAR_API_KEY` و `ADMIN_PHONE`. در پنل کاوه‌نگار الگوی Lookup با نام `orderpaid` بسازید و تأیید بگیرید. متن پیشنهادی الگو:
+
+```
+سفارش جدید - پرداخت موفق
+نام: token%
+شماره: token2%
+مبلغ: token3% تومان
+```
+
+`token` = نام مشتری، `token2` = شماره سفارش، `token3` = مبلغ (تومان، فقط رقم).
 
 **اسنپ‌پی:** پنج متغیر `SNAPPPAY_*` در env لیارا؛ IP خروجی سرور را در portal.snapppay.ir whitelist کنید.
 
