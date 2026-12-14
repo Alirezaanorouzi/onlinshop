@@ -8,7 +8,7 @@ export const brand = {
   icon192Path: "/images/brand/icon-192.png",
   icon512Path: "/images/brand/icon-512.png",
   /** Intrinsic size of `logo.png` after crop (for next/image). */
-  logoWidth: 456,
-  logoHeight: 900,
+  logoWidth: 590,
+  logoHeight: 1006,
   logoAlt: "لوگو فروشگاه پوشاک قائم مقام",
 } as const;
