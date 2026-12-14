@@ -28,7 +28,7 @@
 | Canonical و `metadataBase` با دامنهٔ production | [`lib/seo/site.ts`](../lib/seo/site.ts) + [`app/layout.tsx`](../app/layout.tsx) — **`SITE_URL` الزامی** |
 | URL پایدار برای محصول (`/product/slug`) | بدون تغییر slug پس از انتشار |
 | Structured data: فروشگاه | **`ClothingStore`** + `logo`/`image` در [`lib/seo/organization-jsonld.ts`](../lib/seo/organization-jsonld.ts) |
-| OG/Twitter تصویر (صفحهٔ اصلی، کالکشن، محصول) | [`lib/seo/share-image.ts`](../lib/seo/share-image.ts) — پیش‌فرض: تصویر محصول از کاتالوگ؛ اختیاری: `STORE_OG_IMAGE_URL` / `STORE_LOGO_URL` |
+| OG/Twitter تصویر (صفحهٔ اصلی، کالکشن، محصول) | [`lib/seo/share-image.ts`](../lib/seo/share-image.ts) — پیش‌فرض برند: `public/images/brand/logo-og.png` و `logo-square.png` برای JSON-LD؛ کالکشن/محصول: تصویر کالا؛ اختیاری: `STORE_OG_IMAGE_URL` / `STORE_LOGO_URL` |
 | Structured data: محصول (قیمت، موجودی، SKU) | **`Product`** + `Offer` (IRR) در [`lib/seo/product-jsonld.ts`](../lib/seo/product-jsonld.ts) |
 | `noindex` برای سبد/پرداخت/حساب | layoutهای مربوط + [`noIndexMetadata()`](../lib/seo/site.ts) |
 

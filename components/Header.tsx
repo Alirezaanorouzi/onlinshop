@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AccountHeaderLink } from "@/components/AccountHeaderLink";
+import { StoreBrandLogo } from "@/components/StoreBrandLogo";
 import { apiPath } from "@/lib/api-path";
 import { getCollections } from "@/lib/catalog";
 import type { Product } from "@/lib/types";
@@ -80,9 +81,11 @@ export function Header({ minimal = false }: { minimal?: boolean }) {
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-3 sm:h-16 sm:px-4">
           <Link
             href="/collection/men"
-            className="min-w-0 truncate text-base font-semibold sm:text-lg"
+            className="flex min-w-0 items-center gap-2"
+            aria-label={site.name}
           >
-            {site.name}
+            <StoreBrandLogo className="h-9 w-auto sm:h-10" priority />
+            <span className="sr-only">{site.name}</span>
           </Link>
           <Link
             href="/collection/men"
@@ -106,10 +109,14 @@ export function Header({ minimal = false }: { minimal?: boolean }) {
         <div className="relative flex h-14 items-center gap-2 sm:h-16 sm:gap-4">
           <Link
             href="/"
-            className="min-w-0 shrink truncate text-base font-semibold sm:text-lg"
+            className="flex min-w-0 shrink items-center gap-2"
             prefetch={true}
+            aria-label={site.name}
           >
-            {site.name}
+            <StoreBrandLogo className="h-9 w-auto sm:h-10" priority />
+            <span className="hidden truncate text-base font-semibold sm:inline sm:text-lg">
+              {site.name}
+            </span>
           </Link>
 
           <nav

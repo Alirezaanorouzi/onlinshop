@@ -22,6 +22,7 @@
     "db:seed": "node ./node_modules/tsx/dist/cli.mjs scripts/seed.ts",
     "db:seed-admin": "node ./node_modules/tsx/dist/cli.mjs scripts/seed-admin.ts",
     "sms:test-order-paid": "node ./node_modules/tsx/dist/cli.mjs scripts/test-order-paid-sms.ts",
+    "mahak:variants": "node ./node_modules/tsx/dist/cli.mjs scripts/mahak-list-variants.ts",
     "storage:up": "docker compose up -d",
     "storage:down": "docker compose down",
     "storage:init": "tsx scripts/init-seaweed-bucket.ts"
@@ -31,7 +32,7 @@
     "@tailwindcss/postcss": "^4.3.3",
     "better-sqlite3": "^12.2.0",
     "drizzle-orm": "^0.44.5",
-    "next": "16.4.2",
+    "next": "^16.5.1",
     "postcss": "^8.5.30",
     "react": "19.3.0",
     "react-advanced-cropper": "^0.20.1",
@@ -48,7 +49,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.2",
+    "eslint-config-next": "^16.5.1",
     "typescript": "^5"
   }
 }

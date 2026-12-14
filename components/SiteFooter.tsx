@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EnamadSeal } from "@/components/EnamadSeal";
+import { StoreBrandLogo } from "@/components/StoreBrandLogo";
 import { business } from "@/lib/business";
 import { site } from "@/lib/site";
 
@@ -15,7 +16,10 @@ export function SiteFooter() {
     <footer className="border-t border-white/10 bg-surface/30 px-4 py-8 sm:px-6">
       <div className="mx-auto flex max-w-6xl flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="font-medium text-cream">{business.legalName}</p>
+          <Link href="/" className="inline-flex items-center gap-3" aria-label={site.name}>
+            <StoreBrandLogo className="h-12 w-auto opacity-95" />
+          </Link>
+          <p className="mt-3 font-medium text-cream">{business.legalName}</p>
           <p className="mt-1 text-xs text-muted">{site.description}</p>
         </div>
         <nav

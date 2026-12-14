@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Vazirmatn } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { StoreChrome } from "@/components/StoreChrome";
+import { brand } from "@/lib/brand";
 import { business } from "@/lib/business";
+import { storeOgImageAlt } from "@/lib/seo/share-image";
 import { getMetadataBase } from "@/lib/seo/site";
 import { site } from "@/lib/site";
 import "./globals.css";
@@ -25,7 +27,23 @@ export const metadata: Metadata = {
     siteName: site.name,
     title: site.name,
     description: business.tagline,
+    images: [{ url: brand.logoOgPath, alt: storeOgImageAlt }],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: site.name,
+    description: business.tagline,
+    images: [brand.logoOgPath],
+  },
+  icons: {
+    icon: [
+      { url: brand.icon32Path, sizes: "32x32", type: "image/png" },
+      { url: brand.icon512Path, sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: brand.icon180Path, sizes: "180x180", type: "image/png" }],
+    shortcut: brand.icon32Path,
+  },
+  manifest: "/manifest.webmanifest",
 };
 
 export const viewport = {

@@ -1,8 +1,9 @@
 import "server-only";
 
 import { assetPath } from "@/lib/asset-path";
+import { brand } from "@/lib/brand";
 import { menCategoryImages } from "@/lib/catalog-meta";
-import { getNewestProducts, getProducts } from "@/lib/catalog-server";
+import { getProducts } from "@/lib/catalog-server";
 import { absolutePath, getPublicOrigin } from "@/lib/seo/site";
 import type { Product } from "@/lib/types";
 import { site } from "@/lib/site";
@@ -42,7 +43,7 @@ export function getStoreLogoUrl(request?: Request): string {
     request,
   );
   if (fromEnv) return fromEnv;
-  return getStoreOgImageUrl(request);
+  return toAbsoluteImageUrl(brand.logoSquarePath, request);
 }
 
 /** Default storefront share image (override with STORE_OG_IMAGE_URL / SITE_OG_IMAGE). */
@@ -56,16 +57,7 @@ export function getStoreOgImageUrl(request?: Request): string {
     request,
   );
   if (fromEnv) return fromEnv;
-
-  const featured =
-    getProducts({ collection: "men", category: "hoodie" })[0] ??
-    getNewestProducts(1)[0] ??
-    getProducts()[0];
-  if (featured?.image) {
-    return toAbsoluteImageUrl(featured.image, request);
-  }
-
-  return toAbsoluteImageUrl(menCategoryImages.hoodie, request);
+  return toAbsoluteImageUrl(brand.logoOgPath, request);
 }
 
 export function getCollectionOgImageUrl(
