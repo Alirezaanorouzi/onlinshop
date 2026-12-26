@@ -58,11 +58,11 @@ const CIRCLE_SLOT_BY_OFFSET: Record<number, CircleSlot> = {
   },
   [0]: {
     left: "50%",
-    bottom: "8%",
-    height: "88%",
-    width: "34%",
+    bottom: "0%",
+    height: "84%",
+    width: "30%",
     blur: 0,
-    zIndex: 12,
+    zIndex: 10,
   },
   [2]: {
     left: "68%",
@@ -139,7 +139,7 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
   useEffect(() => {
     if (count < 2 || autoPaused) return;
     const id = window.setInterval(() => {
-      setActive((i) => (i + 1) % count);
+      setActive((i) => (i - 1 + count) % count);
     }, 3000);
     return () => window.clearInterval(id);
   }, [count, autoPaused]);
@@ -210,7 +210,7 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
             if (touchStartX === null) return;
             const endX = e.changedTouches[0]?.clientX ?? touchStartX;
             const delta = endX - touchStartX;
-            if (Math.abs(delta) > 40) go(delta < 0 ? 1 : -1);
+            if (Math.abs(delta) > 40) go(delta < 0 ? -1 : 1);
             setTouchStartX(null);
           }}
         >
@@ -240,21 +240,22 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
                       setActive(index);
                     }
                   }}
-                  className={`absolute max-w-[13rem] -translate-x-1/2 origin-bottom transition-[left,bottom,width,height,filter,transform,opacity] duration-500 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold ${
-                    isCenter
-                      ? "scale-[1.07] opacity-100"
-                      : "scale-[0.92] opacity-[0.78]"
-                  }`}
+                  className="absolute max-w-[13rem] -translate-x-1/2 origin-bottom transition-[left,bottom,width,height,filter,opacity] duration-500 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
                   style={{
                     left: slot.left,
                     bottom: slot.bottom,
                     width: slot.width,
                     height: slot.height,
-                    zIndex: isCenter ? slot.zIndex + 2 : slot.zIndex,
+                    zIndex: slot.zIndex,
                     filter: slot.blur > 0 ? `blur(${slot.blur}px)` : undefined,
+                    opacity: isCenter ? 1 : 0.82,
                   }}
                 >
-                  <span className="relative block h-full w-full">
+                  <span
+                    className={`relative block h-full w-full origin-center transition-transform duration-500 ease-out ${
+                      isCenter ? "scale-105" : "scale-[0.96]"
+                    }`}
+                  >
                     {image.prepared ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
