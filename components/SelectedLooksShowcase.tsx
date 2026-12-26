@@ -139,7 +139,7 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
   useEffect(() => {
     if (count < 2 || autoPaused) return;
     const id = window.setInterval(() => {
-      setActive((i) => (i - 1 + count) % count);
+      setActive((i) => (i + 1) % count);
     }, 3000);
     return () => window.clearInterval(id);
   }, [count, autoPaused]);
@@ -210,7 +210,7 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
             if (touchStartX === null) return;
             const endX = e.changedTouches[0]?.clientX ?? touchStartX;
             const delta = endX - touchStartX;
-            if (Math.abs(delta) > 40) go(delta < 0 ? -1 : 1);
+            if (Math.abs(delta) > 40) go(delta < 0 ? 1 : -1);
             setTouchStartX(null);
           }}
         >
@@ -240,7 +240,7 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
                       setActive(index);
                     }
                   }}
-                  className="absolute max-w-[13rem] -translate-x-1/2 origin-bottom transition-[left,bottom,width,height,filter,opacity] duration-500 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
+                  className="absolute max-w-[13rem] -translate-x-1/2 origin-bottom transition-[left,bottom,width,height,filter] duration-500 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
                   style={{
                     left: slot.left,
                     bottom: slot.bottom,
@@ -248,24 +248,15 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
                     height: slot.height,
                     zIndex: slot.zIndex,
                     filter: slot.blur > 0 ? `blur(${slot.blur}px)` : undefined,
-                    opacity: isCenter ? 1 : 0.82,
                   }}
                 >
-                  <span
-                    className={`relative block h-full w-full origin-center transition-transform duration-500 ease-out ${
-                      isCenter ? "scale-105" : "scale-[0.96]"
-                    }`}
-                  >
+                  <span className="relative block h-full w-full">
                     {image.prepared ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={image.src}
                         alt={product.name}
-                        className={`h-full w-full object-contain object-center ${
-                          isCenter
-                            ? "drop-shadow-[0_22px_40px_rgba(0,0,0,0.55)]"
-                            : "drop-shadow-[0_12px_24px_rgba(0,0,0,0.35)]"
-                        }`}
+                        className="h-full w-full object-contain object-bottom drop-shadow-[0_16px_32px_rgba(0,0,0,0.45)]"
                       />
                     ) : (
                       <LookCutoutImage src={image.src} alt={product.name} />
