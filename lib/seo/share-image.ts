@@ -114,4 +114,4 @@ export function socialImageMetadata(
   };
 }
 
-export const storeOgImageAlt = `${site.name} — فروشگاه پوشاک آنلاین`;
+export const storeOgImageAlt = `Ghaem Magham — ${site.name} — فروشگاه پوشاک آنلاین`;
