@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { LookCutoutImage } from "@/components/LookCutoutImage";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { assetPath } from "@/lib/asset-path";
 import type { Product } from "@/lib/types";
 
@@ -58,11 +58,11 @@ const CIRCLE_SLOT_BY_OFFSET: Record<number, CircleSlot> = {
   },
   [0]: {
     left: "50%",
-    bottom: "0%",
-    height: "84%",
-    width: "30%",
+    bottom: "8%",
+    height: "88%",
+    width: "34%",
     blur: 0,
-    zIndex: 10,
+    zIndex: 12,
   },
   [2]: {
     left: "68%",
@@ -124,6 +124,7 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
     count >= 5 ? 2 : Math.max(0, Math.floor((count - 1) / 2)),
   );
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const [autoPaused, setAutoPaused] = useState(false);
 
   const safeActive = count > 0 ? Math.min(active, count - 1) : 0;
 
@@ -134,6 +135,20 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
     },
     [count],
   );
+
+  useEffect(() => {
+    if (count < 2 || autoPaused) return;
+    const id = window.setInterval(() => {
+      setActive((i) => (i + 1) % count);
+    }, 3000);
+    return () => window.clearInterval(id);
+  }, [count, autoPaused]);
+
+  useEffect(() => {
+    if (!autoPaused) return;
+    const id = window.setTimeout(() => setAutoPaused(false), 8000);
+    return () => window.clearTimeout(id);
+  }, [autoPaused, safeActive]);
 
   const onKeyDown = useCallback(
     (event: React.KeyboardEvent) => {
@@ -180,13 +195,20 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
             ویترین استایل‌های منتخب
           </h2>
           <p className="mx-auto mt-3 max-w-lg text-sm leading-7 text-muted">
-            یک استایل را انتخاب کنید؛ جزئیات و لینک خرید همان محصول به‌روز می‌شود.
+            استایل‌ها هر ۳ ثانیه عوض می‌شوند؛ با لمس یا کلیک هم می‌توانید جابه‌جا کنید.
           </p>
         </header>
 
         <div
           className="relative mx-auto mt-8 max-w-4xl touch-pan-y sm:mt-10"
-          onTouchStart={(e) => setTouchStartX(e.touches[0]?.clientX ?? null)}
+          onMouseEnter={() => setAutoPaused(true)}
+          onMouseLeave={() => setAutoPaused(false)}
+          onFocus={() => setAutoPaused(true)}
+          onBlur={() => setAutoPaused(false)}
+          onTouchStart={(e) => {
+            setAutoPaused(true);
+            setTouchStartX(e.touches[0]?.clientX ?? null);
+          }}
           onTouchEnd={(e) => {
             if (touchStartX === null) return;
             const endX = e.changedTouches[0]?.clientX ?? touchStartX;
@@ -216,15 +238,22 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
                   aria-label={`${product.name}${isCenter ? "، انتخاب‌شده" : ""}`}
                   aria-current={isCenter ? "true" : undefined}
                   onClick={() => {
-                    if (!isCenter) setActive(index);
+                    if (!isCenter) {
+                      setAutoPaused(true);
+                      setActive(index);
+                    }
                   }}
-                  className="absolute max-w-[13rem] -translate-x-1/2 origin-bottom transition-[left,bottom,width,height,filter] duration-500 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
+                  className={`absolute max-w-[13rem] -translate-x-1/2 origin-bottom transition-[left,bottom,width,height,filter,transform,opacity] duration-500 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold ${
+                    isCenter
+                      ? "scale-[1.07] opacity-100"
+                      : "scale-[0.92] opacity-[0.78]"
+                  }`}
                   style={{
                     left: slot.left,
                     bottom: slot.bottom,
                     width: slot.width,
                     height: slot.height,
-                    zIndex: slot.zIndex,
+                    zIndex: isCenter ? slot.zIndex + 2 : slot.zIndex,
                     filter: slot.blur > 0 ? `blur(${slot.blur}px)` : undefined,
                   }}
                 >
@@ -234,7 +263,11 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
                       <img
                         src={image.src}
                         alt={product.name}
-                        className="h-full w-full object-contain object-bottom drop-shadow-[0_16px_32px_rgba(0,0,0,0.45)]"
+                        className={`h-full w-full object-contain object-center ${
+                          isCenter
+                            ? "drop-shadow-[0_22px_40px_rgba(0,0,0,0.55)]"
+                            : "drop-shadow-[0_12px_24px_rgba(0,0,0,0.35)]"
+                        }`}
                       />
                     ) : (
                       <LookCutoutImage src={image.src} alt={product.name} />
@@ -252,7 +285,10 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
                   key={product.slug}
                   type="button"
                   aria-label={`استایل ${index + 1}: ${product.name}`}
-                  onClick={() => setActive(index)}
+                  onClick={() => {
+                    setAutoPaused(true);
+                    setActive(index);
+                  }}
                   className={`h-1.5 rounded-full transition-all ${
                     index === safeActive
                       ? "w-6 bg-gold"
