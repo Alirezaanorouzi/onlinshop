@@ -194,9 +194,6 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
           >
             ویترین استایل‌های منتخب
           </h2>
-          <p className="mx-auto mt-3 max-w-lg text-sm leading-7 text-muted">
-            استایل‌ها هر ۳ ثانیه عوض می‌شوند؛ با لمس یا کلیک هم می‌توانید جابه‌جا کنید.
-          </p>
         </header>
 
         <div
