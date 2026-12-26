@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AccountHeaderLink } from "@/components/AccountHeaderLink";
-import { StoreBrandLink } from "@/components/StoreBrandLink";
+import { StoreBrandWordmark } from "@/components/StoreBrandWordmark";
 import { apiPath } from "@/lib/api-path";
 import { getCollections } from "@/lib/catalog";
 import type { Product } from "@/lib/types";
@@ -78,11 +78,12 @@ export function Header({ minimal = false }: { minimal?: boolean }) {
         <div
           className="fixed inset-x-0 top-0 z-[100] border-b border-white/10 bg-ink/95 backdrop-blur supports-[padding:max(0px)]:pt-[max(0px,env(safe-area-inset-top))]"
         >
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-3 sm:h-16 sm:px-4">
-          <StoreBrandLink href="/collection/men" priority />
+        <div className="relative mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-3 sm:h-16 sm:px-4">
+          <div className="relative z-20 w-16 shrink-0" aria-hidden />
+          <StoreBrandWordmark href="/collection/men" priority />
           <Link
             href="/collection/men"
-            className="shrink-0 text-sm text-muted hover:text-gold"
+            className="relative z-20 shrink-0 text-sm text-muted hover:text-gold"
           >
             فروشگاه
           </Link>
@@ -100,10 +101,10 @@ export function Header({ minimal = false }: { minimal?: boolean }) {
       >
       <div className="relative mx-auto max-w-6xl px-3 sm:px-4">
         <div className="relative flex h-14 items-center gap-2 sm:h-16 sm:gap-4">
-          <StoreBrandLink href="/" showName priority prefetch />
+          <StoreBrandWordmark priority prefetch />
 
           <nav
-            className="hidden min-w-0 items-center gap-3 overflow-x-auto md:flex"
+            className="relative z-20 hidden min-w-0 flex-1 items-center gap-3 overflow-x-auto md:flex"
             aria-label="کالکشن‌ها"
           >
             {collections.map((collection) => {
@@ -122,7 +123,7 @@ export function Header({ minimal = false }: { minimal?: boolean }) {
             })}
           </nav>
 
-          <div className="ms-auto flex shrink-0 items-center gap-0.5 sm:gap-2">
+          <div className="relative z-20 flex flex-1 shrink-0 items-center justify-end gap-0.5 sm:gap-2">
             <AccountHeaderLink />
             <button
               type="button"
