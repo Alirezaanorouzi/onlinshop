@@ -47,17 +47,17 @@ function slotOnDisc(offset: number, count: number): CircleSlot {
   const cos = Math.cos(theta);
   const depth = (cos + 1) / 2;
 
-  // Ring on the disc — tight enough for 7, large enough to read like the mock.
-  const radiusX = 26;
-  const radiusY = 14;
+  // Wider ring so seven looks are not bunched on the front arc.
+  const radiusX = 34;
+  const radiusY = 15.5;
   const left = 50 + radiusX * sin;
   const bottom = 2 + radiusY * (1 - cos);
 
   return {
     left: `${left.toFixed(2)}%`,
     bottom: `${bottom.toFixed(2)}%`,
-    height: `${(50 + depth * 46).toFixed(1)}%`,
-    width: `${(15 + depth * 13).toFixed(1)}%`,
+    height: `${(48 + depth * 44).toFixed(1)}%`,
+    width: `${(13.5 + depth * 11).toFixed(1)}%`,
     blur: depth >= 0.75 ? 0 : Number(((1 - depth) * 6.5).toFixed(1)),
     zIndex: Math.round(2 + depth * 10),
   };
