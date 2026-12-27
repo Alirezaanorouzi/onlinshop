@@ -47,18 +47,18 @@ function slotOnDisc(offset: number, count: number): CircleSlot {
   const cos = Math.cos(theta);
   const depth = (cos + 1) / 2;
 
-  // Inset from the disc rim so every figure stays on the platform.
-  const radiusX = 29;
-  const radiusY = 12.5;
+  // Ring on the disc — tight enough for 7, large enough to read like the mock.
+  const radiusX = 26;
+  const radiusY = 14;
   const left = 50 + radiusX * sin;
-  const bottom = 8 + radiusY * (1 - cos);
+  const bottom = 2 + radiusY * (1 - cos);
 
   return {
     left: `${left.toFixed(2)}%`,
     bottom: `${bottom.toFixed(2)}%`,
-    height: `${(42 + depth * 36).toFixed(1)}%`,
-    width: `${(12.5 + depth * 8).toFixed(1)}%`,
-    blur: depth >= 0.72 ? 0 : Number(((1 - depth) * 7.5).toFixed(1)),
+    height: `${(50 + depth * 46).toFixed(1)}%`,
+    width: `${(15 + depth * 13).toFixed(1)}%`,
+    blur: depth >= 0.75 ? 0 : Number(((1 - depth) * 6.5).toFixed(1)),
     zIndex: Math.round(2 + depth * 10),
   };
 }
@@ -178,7 +178,7 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
         </header>
 
         <div
-          className="relative mx-auto mt-8 max-w-4xl touch-pan-y sm:mt-10"
+          className="relative mx-auto mt-8 w-full max-w-6xl touch-pan-y px-1 sm:mt-10 sm:px-2 md:px-4"
           onMouseEnter={() => setAutoPaused(true)}
           onMouseLeave={() => setAutoPaused(false)}
           onFocus={() => setAutoPaused(true)}
@@ -196,11 +196,11 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
           }}
         >
           <div
-            className="pointer-events-none absolute inset-x-[3%] bottom-[3%] h-[46%] rounded-[50%] border border-white/30 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.78)_0%,rgba(236,240,246,0.42)_46%,rgba(255,255,255,0.1)_70%,transparent_76%)] shadow-[0_28px_50px_rgba(0,0,0,0.45)]"
+            className="pointer-events-none absolute inset-x-0 bottom-[1%] h-[50%] rounded-[50%] border border-white/30 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.8)_0%,rgba(236,240,246,0.45)_48%,rgba(255,255,255,0.1)_72%,transparent_78%)] shadow-[0_28px_50px_rgba(0,0,0,0.45)] sm:inset-x-[1%] sm:h-[52%] md:inset-x-[2%]"
             aria-hidden
           />
 
-          <div className="relative z-[1] h-[min(78vw,34rem)] sm:h-[32rem]">
+          <div className="relative z-[1] h-[min(96vw,30rem)] sm:h-[36rem] md:h-[40rem] lg:h-[42rem]">
             {looks.map((product, index) => {
               const offset = circularOffset(index, safeActive, count);
               const slot = slotOnDisc(offset, count);
@@ -220,7 +220,7 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
                       setActive(index);
                     }
                   }}
-                  className="absolute max-w-[9.5rem] -translate-x-1/2 origin-bottom transition-[left,bottom,width,height,filter] duration-500 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold sm:max-w-[10.5rem]"
+                  className="absolute max-w-[min(34vw,11.5rem)] -translate-x-1/2 origin-bottom transition-[left,bottom,width,height,filter] duration-500 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold sm:max-w-[14rem] md:max-w-[16rem] lg:max-w-[17.5rem]"
                   style={{
                     left: slot.left,
                     bottom: slot.bottom,
