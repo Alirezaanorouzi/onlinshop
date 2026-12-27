@@ -123,7 +123,7 @@ export function Header({ minimal = false }: { minimal?: boolean }) {
             })}
           </nav>
 
-          <div className="relative z-20 flex flex-1 shrink-0 items-center justify-end gap-0.5 sm:gap-2">
+          <div className="relative z-20 hidden flex-1 shrink-0 items-center justify-end gap-0.5 md:flex sm:gap-2">
             <AccountHeaderLink />
             <button
               type="button"
@@ -148,6 +148,7 @@ export function Header({ minimal = false }: { minimal?: boolean }) {
               )}
             </Link>
           </div>
+          <div className="relative z-20 ms-auto w-10 shrink-0 md:hidden" aria-hidden />
         </div>
       </div>
 
@@ -180,13 +181,13 @@ export function Header({ minimal = false }: { minimal?: boolean }) {
         <>
           <button
             type="button"
-            className="fixed inset-x-0 bottom-0 z-[55] bg-black/50 md:hidden"
+            className="fixed inset-x-0 bottom-0 z-[95] bg-black/50 md:hidden"
             style={{ top: toolbarOffsetMobile }}
             aria-label="بستن جستجو"
             onClick={() => setOpen(false)}
           />
           <div
-            className="fixed inset-x-3 z-[56] rounded-xl border border-white/10 bg-elevated p-3 shadow-xl max-md:top-[calc(7rem+env(safe-area-inset-top,0px)+0.5rem)] md:absolute md:inset-x-auto md:end-3 md:top-full md:mt-2 md:w-72"
+            className="fixed inset-x-3 z-[96] rounded-xl border border-white/10 bg-elevated p-3 shadow-xl max-md:top-[calc(7rem+env(safe-area-inset-top,0px)+0.5rem)] max-md:bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:absolute md:inset-x-auto md:end-3 md:bottom-auto md:top-full md:mt-2 md:w-72"
             role="search"
           >
             <input

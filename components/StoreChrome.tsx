@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { Header } from "@/components/Header";
+import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import {
   hideStoreChrome,
@@ -16,8 +17,17 @@ export function StoreChrome({ children }: { children: React.ReactNode }) {
   return (
     <>
       {!hidden && <Header minimal={minimal} />}
-      <main className="relative z-0 flex-1">{children}</main>
+      <main
+        className={
+          hidden
+            ? "relative z-0 flex-1"
+            : "relative z-0 flex-1 pb-[5.75rem] md:pb-0"
+        }
+      >
+        {children}
+      </main>
       {!hidden && !minimal && <SiteFooter />}
+      {!hidden && <MobileBottomNav />}
     </>
   );
 }

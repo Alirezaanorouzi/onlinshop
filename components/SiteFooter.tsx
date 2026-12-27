@@ -13,7 +13,7 @@ const legalLinks = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-white/10 bg-surface/30 px-4 py-8 sm:px-6">
+    <footer className="border-t border-white/10 bg-surface/30 px-4 py-8 pb-24 sm:px-6 md:pb-8">
       <div className="mx-auto flex max-w-6xl flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-col gap-3">
           <StoreBrandLink variant="footer" showName />
