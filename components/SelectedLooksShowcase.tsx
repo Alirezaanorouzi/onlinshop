@@ -40,45 +40,61 @@ type CircleSlot = {
 };
 
 const CIRCLE_SLOT_BY_OFFSET: Record<number, CircleSlot> = {
-  [-1]: {
-    left: "14%",
-    bottom: "6%",
-    height: "72%",
-    width: "28%",
-    blur: 0,
-    zIndex: 7,
+  [-3]: {
+    left: "7%",
+    bottom: "36%",
+    height: "38%",
+    width: "13%",
+    blur: 9,
+    zIndex: 1,
   },
   [-2]: {
-    left: "32%",
-    bottom: "34%",
+    left: "18%",
+    bottom: "28%",
     height: "46%",
-    width: "20%",
-    blur: 7,
-    zIndex: 2,
+    width: "16%",
+    blur: 6,
+    zIndex: 3,
+  },
+  [-1]: {
+    left: "30%",
+    bottom: "5%",
+    height: "68%",
+    width: "22%",
+    blur: 0,
+    zIndex: 7,
   },
   [0]: {
     left: "50%",
     bottom: "0%",
-    height: "84%",
-    width: "30%",
+    height: "80%",
+    width: "24%",
     blur: 0,
     zIndex: 10,
   },
-  [2]: {
-    left: "68%",
-    bottom: "34%",
-    height: "46%",
-    width: "20%",
-    blur: 7,
-    zIndex: 2,
-  },
   [1]: {
-    left: "86%",
-    bottom: "6%",
-    height: "72%",
-    width: "28%",
+    left: "70%",
+    bottom: "5%",
+    height: "68%",
+    width: "22%",
     blur: 0,
     zIndex: 7,
+  },
+  [2]: {
+    left: "82%",
+    bottom: "28%",
+    height: "46%",
+    width: "16%",
+    blur: 6,
+    zIndex: 3,
+  },
+  [3]: {
+    left: "93%",
+    bottom: "36%",
+    height: "38%",
+    width: "13%",
+    blur: 9,
+    zIndex: 1,
   },
 };
 
@@ -121,7 +137,7 @@ function CartIcon() {
 export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
   const count = looks.length;
   const [active, setActive] = useState(() =>
-    count >= 5 ? 2 : Math.max(0, Math.floor((count - 1) / 2)),
+    count >= 7 ? 3 : count >= 5 ? 2 : Math.max(0, Math.floor((count - 1) / 2)),
   );
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [autoPaused, setAutoPaused] = useState(false);
@@ -240,7 +256,7 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
                       setActive(index);
                     }
                   }}
-                  className="absolute max-w-[13rem] -translate-x-1/2 origin-bottom transition-[left,bottom,width,height,filter] duration-500 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
+                  className="absolute max-w-[10.5rem] sm:max-w-[11rem] -translate-x-1/2 origin-bottom transition-[left,bottom,width,height,filter] duration-500 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
                   style={{
                     left: slot.left,
                     bottom: slot.bottom,

@@ -11,15 +11,11 @@ import {
 } from "@/lib/admin-api";
 import { assetPath } from "@/lib/asset-path";
 import { prepareImageForUpload } from "@/lib/prepare-image-upload";
+import {
+  LOOKBOOK_SLOT_LABELS,
+  lookbookSlotNumbers,
+} from "@/lib/lookbook-slots";
 import type { Product } from "@/lib/types";
-
-const SLOT_LABELS = [
-  "عقب چپ",
-  "جلو چپ",
-  "وسط",
-  "جلو راست",
-  "عقب راست",
-] as const;
 
 type SlotDraft = {
   slot: number;
@@ -45,7 +41,7 @@ function revokePreview(preview: string) {
 export default function AdminLookbookPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [drafts, setDrafts] = useState<SlotDraft[]>(() =>
-    [1, 2, 3, 4, 5].map(emptyDraft),
+    lookbookSlotNumbers().map(emptyDraft),
   );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -64,10 +60,10 @@ export default function AdminLookbookPage() {
       const savedAny = slots.some((slot) => slot.imageUrl);
       const carried = savedAny
         ? []
-        : catalog.filter((product) => product.lookbookImage).slice(0, 5);
+        : catalog.filter((product) => product.lookbookImage).slice(0, 7);
       setDrafts((prev) => {
         for (const draft of prev) revokePreview(draft.preview);
-        return [1, 2, 3, 4, 5].map((slot) => {
+        return lookbookSlotNumbers().map((slot) => {
           const row = slots.find((item) => item.slot === slot);
           if (row?.imageUrl) {
             return {
@@ -198,7 +194,7 @@ export default function AdminLookbookPage() {
         <div>
           <h1 className="text-xl font-semibold text-cream">عکس ویترین</h1>
           <p className="mt-1 max-w-2xl text-sm leading-7 text-muted">
-            پنج جایگاه دایرهٔ صفحهٔ اول. عکس را انتخاب کنید، محصول همان جایگاه را
+            هفت جایگاه دایرهٔ صفحهٔ اول. عکس را انتخاب کنید، محصول همان جایگاه را
             مشخص کنید، بعد ذخیره را بزنید تا در طرح سه‌بعدی دیده شود. PNG شفاف
             برش نمی‌شود.
           </p>
@@ -225,7 +221,7 @@ export default function AdminLookbookPage() {
         <>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {drafts.map((draft) => {
-              const label = SLOT_LABELS[draft.slot - 1] ?? "";
+              const label = LOOKBOOK_SLOT_LABELS[draft.slot - 1] ?? "";
               return (
                 <li
                   key={draft.slot}

@@ -5,12 +5,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AccountHeaderLink } from "@/components/AccountHeaderLink";
 import { StoreBrandWordmark } from "@/components/StoreBrandWordmark";
-import { apiPath } from "@/lib/api-path";
 import { getCollections } from "@/lib/catalog";
-import type { Product } from "@/lib/types";
 import { useCart } from "@/lib/cart";
 import { formatNumber } from "@/lib/format";
 import { useSearch } from "@/lib/search";
+import { useProductSearch } from "@/lib/use-product-search";
 import { site } from "@/lib/site";
 
 const collections = getCollections();
@@ -27,29 +26,7 @@ export function Header({ minimal = false }: { minimal?: boolean }) {
   const activeCollection = collections.find((collection) =>
     pathname.includes(`/collection/${collection.slug}`),
   )?.slug;
-  const [results, setResults] = useState<Product[]>([]);
-
-  useEffect(() => {
-    const needle = query.trim();
-    if (!needle) {
-      setResults([]);
-      return;
-    }
-
-    const params = new URLSearchParams({ query: needle });
-    if (activeCollection) params.set("collection", activeCollection);
-
-    const timer = window.setTimeout(() => {
-      fetch(apiPath(`/api/products?${params}`))
-        .then((response) => response.json())
-        .then((data: { products?: Product[] }) => {
-          setResults((data.products ?? []).slice(0, 6));
-        })
-        .catch(() => setResults([]));
-    }, 200);
-
-    return () => window.clearTimeout(timer);
-  }, [query, activeCollection]);
+  const results = useProductSearch(open ? query : "", activeCollection);
 
   useEffect(() => {
     if (!open) return;
@@ -68,9 +45,6 @@ export function Header({ minimal = false }: { minimal?: boolean }) {
       document.body.style.overflow = prev;
     };
   }, [open]);
-
-  const toolbarOffsetMobile =
-    "calc(7rem + env(safe-area-inset-top, 0px))";
 
   if (minimal) {
     return (
@@ -181,13 +155,12 @@ export function Header({ minimal = false }: { minimal?: boolean }) {
         <>
           <button
             type="button"
-            className="fixed inset-x-0 bottom-0 z-[95] bg-black/50 md:hidden"
-            style={{ top: toolbarOffsetMobile }}
+            className="fixed inset-0 z-[94] hidden bg-black/40 md:block"
             aria-label="بستن جستجو"
             onClick={() => setOpen(false)}
           />
           <div
-            className="fixed inset-x-3 z-[96] rounded-xl border border-white/10 bg-elevated p-3 shadow-xl max-md:top-[calc(7rem+env(safe-area-inset-top,0px)+0.5rem)] max-md:bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:absolute md:inset-x-auto md:end-3 md:bottom-auto md:top-full md:mt-2 md:w-72"
+            className="absolute end-3 top-full z-[95] mt-2 hidden w-72 rounded-xl border border-white/10 bg-elevated p-3 shadow-xl md:block"
             role="search"
           >
             <input

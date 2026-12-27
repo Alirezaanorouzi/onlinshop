@@ -11,12 +11,14 @@ import {
 import { isSqliteCatalog } from "@/lib/env";
 import type { Product } from "@/lib/types";
 
-const DEFAULT_LIMIT = 5;
+import { LOOKBOOK_SLOT_COUNT } from "@/lib/lookbook-slots";
+
+const DEFAULT_LIMIT = LOOKBOOK_SLOT_COUNT;
 
 /** Source file ids that already have a transparent lookbook cutout. */
 const PREPARED_CUTOUT_IDS = ["3cbb4455-a3e5-45d1-bfbd-83bf7c0e14f9"];
 
-/** The five saved ویترین slots, in order. Falls back to the catalog when none are saved. */
+/** Saved ویترین slots, in order. Falls back to the catalog when none are saved. */
 export function getSelectedLooksForHome(limit = DEFAULT_LIMIT): Product[] {
   const saved = savedLookbookLooks();
   if (saved.length > 0) return saved.slice(0, limit);

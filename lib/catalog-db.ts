@@ -9,7 +9,10 @@ import {
   variantsFor,
 } from "@/lib/catalog-meta";
 import { normalizeProductGallery } from "@/lib/product-gallery";
+import { LOOKBOOK_SLOT_COUNT } from "@/lib/lookbook-slots";
 import type { CollectionSlug, Product } from "@/lib/types";
+
+export { LOOKBOOK_SLOT_COUNT };
 
 function rowHasStock(row: {
   sizes: string[];
@@ -299,8 +302,6 @@ export function upsertProduct(input: {
     })
     .run();
 }
-
-export const LOOKBOOK_SLOT_COUNT = 5;
 
 export type LookbookSlotRow = {
   slot: number;

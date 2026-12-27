@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { getCollections } from "@/lib/catalog";
 import { useCart } from "@/lib/cart";
 import { formatNumber } from "@/lib/format";
 import { useSearch } from "@/lib/search";
+import { useProductSearch } from "@/lib/use-product-search";
 
 type TabId = "home" | "cart" | "profile" | "search";
 
@@ -91,17 +94,34 @@ function tabClass(active: boolean) {
 
 export function MobileBottomNav() {
   const pathname = usePathname() ?? "";
-  const { open, setOpen } = useSearch();
+  const { open, setOpen, query, setQuery } = useSearch();
   const { count } = useCart();
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  if (open) return null;
+  const collections = getCollections();
+  const activeCollection = collections.find((collection) =>
+    pathname.includes(`/collection/${collection.slug}`),
+  )?.slug;
+  const results = useProductSearch(open ? query : "", activeCollection);
+
+  useEffect(() => {
+    if (!open) return;
+    const id = window.requestAnimationFrame(() => inputRef.current?.focus());
+    return () => window.cancelAnimationFrame(id);
+  }, [open]);
 
   const activeTab = ((): TabId | null => {
+    if (open) return "search";
     if (pathname === "/cart" || pathname.startsWith("/cart/")) return "cart";
     if (pathname === "/account" || pathname.startsWith("/login")) return "profile";
     if (pathname === "/") return "home";
     return null;
   })();
+
+  function closeSearch() {
+    setOpen(false);
+    setQuery("");
+  }
 
   return (
     <div
@@ -110,11 +130,55 @@ export function MobileBottomNav() {
         paddingBottom: "max(0.65rem, env(safe-area-inset-bottom, 0px))",
       }}
     >
+      {open ? (
+        <div className="mx-3 mb-2 max-w-md supports-[padding:max(0px)]:mx-auto" role="search">
+          <label className="flex items-center gap-2 rounded-full border border-white/12 bg-ink/96 px-3 py-2 shadow-lg backdrop-blur-md">
+            <SearchIcon active />
+            <input
+              ref={inputRef}
+              type="search"
+              enterKeyHint="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="نام محصول"
+              className="min-w-0 flex-1 bg-transparent text-sm text-cream outline-none placeholder:text-muted"
+            />
+            <button
+              type="button"
+              className="grid size-8 shrink-0 place-items-center rounded-full text-lg leading-none text-muted hover:text-cream"
+              aria-label="بستن جستجو"
+              onClick={closeSearch}
+            >
+              ×
+            </button>
+          </label>
+          {query.trim() ? (
+            <ul className="mt-2 max-h-36 overflow-auto rounded-2xl border border-white/10 bg-ink/95 py-1 shadow-xl backdrop-blur-md">
+              {results.length === 0 ? (
+                <li className="px-4 py-2.5 text-sm text-muted">محصولی پیدا نشد</li>
+              ) : (
+                results.map((product) => (
+                  <li key={product.slug}>
+                    <Link
+                      href={`/product/${product.slug}`}
+                      className="block px-4 py-2.5 text-sm text-cream hover:bg-white/5 hover:text-gold"
+                      onClick={closeSearch}
+                    >
+                      {product.name}
+                    </Link>
+                  </li>
+                ))
+              )}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+
       <nav
         className="pointer-events-auto mx-auto flex max-w-md items-stretch justify-between gap-0.5 rounded-[2rem] border border-white/15 bg-ink/94 px-1.5 py-1.5 shadow-[0_-12px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl supports-[padding:max(0px)]:mx-3"
         aria-label="منوی پایین"
       >
-        <Link href="/" className={tabClass(activeTab === "home")}>
+        <Link href="/" className={tabClass(activeTab === "home")} onClick={closeSearch}>
           <HomeIcon active={activeTab === "home"} />
           <span>خانه</span>
         </Link>
@@ -123,6 +187,7 @@ export function MobileBottomNav() {
           href="/cart"
           prefetch
           className={`${tabClass(activeTab === "cart")} relative`}
+          onClick={closeSearch}
         >
           <span className="relative">
             <CartIcon active={activeTab === "cart"} />
@@ -135,18 +200,26 @@ export function MobileBottomNav() {
           <span>سبد خرید</span>
         </Link>
 
-        <Link href="/account" className={tabClass(activeTab === "profile")}>
+        <Link
+          href="/account"
+          className={tabClass(activeTab === "profile")}
+          onClick={closeSearch}
+        >
           <ProfileIcon active={activeTab === "profile"} />
           <span>پروفایل</span>
         </Link>
 
         <button
           type="button"
-          className={tabClass(false)}
+          className={tabClass(activeTab === "search")}
           aria-label="جستجو"
-          onClick={() => setOpen(true)}
+          aria-expanded={open}
+          onClick={() => {
+            if (open) closeSearch();
+            else setOpen(true);
+          }}
         >
-          <SearchIcon active={false} />
+          <SearchIcon active={activeTab === "search"} />
           <span>جستوجو</span>
         </button>
       </nav>
