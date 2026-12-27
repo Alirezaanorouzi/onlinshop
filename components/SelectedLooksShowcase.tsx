@@ -27,8 +27,8 @@ function lookImage(product: Product): { src: string; prepared: boolean } {
 
 /**
  * Flat ellipse (reads as a circle seen from above).
- * Front three (−1, 0, +1) stand lower and stay sharp.
- * Back two (−2, +2) stand higher on the disc and stay blurred.
+ * Looks stand on the disc, spaced evenly around the ring.
+ * Front stays larger and sharp; back is smaller and blurred.
  */
 type CircleSlot = {
   left: string;
@@ -39,64 +39,29 @@ type CircleSlot = {
   zIndex: number;
 };
 
-const CIRCLE_SLOT_BY_OFFSET: Record<number, CircleSlot> = {
-  [-3]: {
-    left: "7%",
-    bottom: "36%",
-    height: "38%",
-    width: "13%",
-    blur: 9,
-    zIndex: 1,
-  },
-  [-2]: {
-    left: "18%",
-    bottom: "28%",
-    height: "46%",
-    width: "16%",
-    blur: 6,
-    zIndex: 3,
-  },
-  [-1]: {
-    left: "30%",
-    bottom: "5%",
-    height: "68%",
-    width: "22%",
-    blur: 0,
-    zIndex: 7,
-  },
-  [0]: {
-    left: "50%",
-    bottom: "0%",
-    height: "80%",
-    width: "24%",
-    blur: 0,
-    zIndex: 10,
-  },
-  [1]: {
-    left: "70%",
-    bottom: "5%",
-    height: "68%",
-    width: "22%",
-    blur: 0,
-    zIndex: 7,
-  },
-  [2]: {
-    left: "82%",
-    bottom: "28%",
-    height: "46%",
-    width: "16%",
-    blur: 6,
-    zIndex: 3,
-  },
-  [3]: {
-    left: "93%",
-    bottom: "36%",
-    height: "38%",
-    width: "13%",
-    blur: 9,
-    zIndex: 1,
-  },
-};
+/** Place one look on the disc. `offset` 0 is front-center. */
+function slotOnDisc(offset: number, count: number): CircleSlot {
+  const n = Math.max(count, 1);
+  const theta = (offset * 2 * Math.PI) / n;
+  const sin = Math.sin(theta);
+  const cos = Math.cos(theta);
+  const depth = (cos + 1) / 2;
+
+  // Inset from the disc rim so every figure stays on the platform.
+  const radiusX = 29;
+  const radiusY = 12.5;
+  const left = 50 + radiusX * sin;
+  const bottom = 8 + radiusY * (1 - cos);
+
+  return {
+    left: `${left.toFixed(2)}%`,
+    bottom: `${bottom.toFixed(2)}%`,
+    height: `${(42 + depth * 36).toFixed(1)}%`,
+    width: `${(12.5 + depth * 8).toFixed(1)}%`,
+    blur: depth >= 0.72 ? 0 : Number(((1 - depth) * 7.5).toFixed(1)),
+    zIndex: Math.round(2 + depth * 10),
+  };
+}
 
 function circularOffset(index: number, active: number, length: number): number {
   let delta = index - active;
@@ -231,15 +196,14 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
           }}
         >
           <div
-            className="pointer-events-none absolute inset-x-[4%] bottom-[2%] h-[42%] rounded-[50%] border border-white/25 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.72)_0%,rgba(230,236,244,0.35)_42%,rgba(255,255,255,0.08)_68%,transparent_74%)] shadow-[0_28px_50px_rgba(0,0,0,0.45)]"
+            className="pointer-events-none absolute inset-x-[3%] bottom-[3%] h-[46%] rounded-[50%] border border-white/30 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.78)_0%,rgba(236,240,246,0.42)_46%,rgba(255,255,255,0.1)_70%,transparent_76%)] shadow-[0_28px_50px_rgba(0,0,0,0.45)]"
             aria-hidden
           />
 
-          <div className="relative z-[1] h-[min(72vw,32rem)] sm:h-[30rem]">
+          <div className="relative z-[1] h-[min(78vw,34rem)] sm:h-[32rem]">
             {looks.map((product, index) => {
               const offset = circularOffset(index, safeActive, count);
-              const slot = CIRCLE_SLOT_BY_OFFSET[offset];
-              if (!slot) return null;
+              const slot = slotOnDisc(offset, count);
 
               const isCenter = offset === 0;
               const image = lookImage(product);
@@ -256,7 +220,7 @@ export function SelectedLooksShowcase({ looks }: { looks: Product[] }) {
                       setActive(index);
                     }
                   }}
-                  className="absolute max-w-[10.5rem] sm:max-w-[11rem] -translate-x-1/2 origin-bottom transition-[left,bottom,width,height,filter] duration-500 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
+                  className="absolute max-w-[9.5rem] -translate-x-1/2 origin-bottom transition-[left,bottom,width,height,filter] duration-500 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold sm:max-w-[10.5rem]"
                   style={{
                     left: slot.left,
                     bottom: slot.bottom,
