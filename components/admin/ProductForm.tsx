@@ -1,8 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
-import { uploadImage, type ProductInput } from "@/lib/admin-api";
+import { useEffect, useMemo, useState } from "react";
+import {
+  uploadImage,
+  type MahakLinkInput,
+  type ProductInput,
+} from "@/lib/admin-api";
+import { MahakVariantLinksField } from "@/components/admin/MahakVariantLinksField";
 import { getCollections } from "@/lib/catalog";
 import { assetPath } from "@/lib/asset-path";
 import { categoryForCollection, normalizeProductGallery } from "@/lib/product-gallery";
@@ -20,10 +25,12 @@ function imageListFromInput(input: ProductInput): string[] {
 
 export function ProductForm({
   initial,
+  initialMahakLinks,
   isNew,
   onSubmit,
 }: {
   initial: ProductInput;
+  initialMahakLinks?: MahakLinkInput[];
   isNew: boolean;
   onSubmit: (input: ProductInput) => Promise<void>;
 }) {
@@ -33,6 +40,13 @@ export function ProductForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
+  const [mahakLinks, setMahakLinks] = useState<MahakLinkInput[]>(
+    initialMahakLinks ?? [],
+  );
+
+  useEffect(() => {
+    if (initialMahakLinks) setMahakLinks(initialMahakLinks);
+  }, [initialMahakLinks]);
 
   const categories = useMemo(() => {
     return (
@@ -138,7 +152,7 @@ export function ProductForm({
     }
 
     try {
-      await onSubmit(parsed);
+      await onSubmit({ ...parsed, mahakLinks });
     } catch (err) {
       setError(err instanceof Error ? err.message : "ذخیره ناموفق");
       setBusy(false);
@@ -407,6 +421,15 @@ export function ProductForm({
           افزودن رنگ
         </button>
       </fieldset>
+
+      <MahakVariantLinksField
+        productSlug={isNew ? "" : form.slug}
+        productName={form.name}
+        colors={form.colors}
+        sizes={sizesText.split(/[,،]/).map((s) => s.trim()).filter(Boolean)}
+        value={mahakLinks}
+        onChange={setMahakLinks}
+      />
 
       <button
         type="submit"

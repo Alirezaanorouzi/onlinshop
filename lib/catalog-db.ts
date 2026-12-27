@@ -10,6 +10,7 @@ import {
 } from "@/lib/catalog-meta";
 import { normalizeProductGallery } from "@/lib/product-gallery";
 import { LOOKBOOK_SLOT_COUNT } from "@/lib/lookbook-slots";
+import { clearProductMahakInventory } from "@/lib/mahak-inventory-db";
 import type { CollectionSlug, Product } from "@/lib/types";
 
 export { LOOKBOOK_SLOT_COUNT };
@@ -357,6 +358,7 @@ export function setProductLookbookImage(slug: string, imageUrl: string | null) {
 }
 
 export function deleteProduct(slug: string) {
+  clearProductMahakInventory(slug);
   const db = getDb();
   db.delete(products).where(eq(products.slug, slug)).run();
 }

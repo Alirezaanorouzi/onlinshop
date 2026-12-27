@@ -4,6 +4,7 @@ import {
   type AdminProductBody,
   validateAdminProductBody,
 } from "@/lib/admin-product-validate";
+import { persistProductMahakLinks } from "@/lib/admin-product-mahak";
 import { upsertProduct } from "@/lib/catalog-db";
 import { isSqliteCatalog } from "@/lib/env";
 import { normalizeProductGallery } from "@/lib/product-gallery";
@@ -75,6 +76,8 @@ export async function POST(request: Request) {
     colors: body.colors,
     sizes: body.sizes,
   });
+
+  persistProductMahakLinks(slug, { ...body, slug });
 
   revalidateStorefrontCatalog({
     collection: body.collection,

@@ -48,6 +48,21 @@ export async function adminFetch(
   return fetch(apiPath(path), { ...init, headers, credentials: "include" });
 }
 
+export type MahakLinkInput = {
+  color: string;
+  size: string;
+  mahakProductDetailId: number;
+};
+
+export type MahakPickerVariant = {
+  mahakProductDetailId: number;
+  productName: string;
+  color: string | null;
+  size: string | null;
+  stock: number;
+  barcode: string | null;
+};
+
 export type ProductInput = {
   slug: string;
   name: string;
@@ -63,7 +78,34 @@ export type ProductInput = {
   galleryUrls: string[];
   colors: Color[];
   sizes: string[];
+  mahakLinks?: MahakLinkInput[];
 };
+
+export async function listAdminMahakVariants(
+  search = "",
+  options?: { refresh?: boolean },
+) {
+  const params = new URLSearchParams();
+  if (search.trim()) params.set("q", search.trim());
+  if (options?.refresh) params.set("refresh", "1");
+  const qs = params.toString();
+  const response = await adminFetch(
+    `/api/admin/mahak/variants${qs ? `?${qs}` : ""}`,
+  );
+  if (!response.ok) {
+    const text = await response.text();
+    let message = text;
+    try {
+      const body = JSON.parse(text) as { error?: string };
+      if (body.error) message = body.error;
+    } catch {
+      /* plain text */
+    }
+    throw new Error(message);
+  }
+  const data = (await response.json()) as { variants: MahakPickerVariant[] };
+  return data.variants;
+}
 
 export async function listAdminProducts() {
   const response = await adminFetch("/api/admin/products");

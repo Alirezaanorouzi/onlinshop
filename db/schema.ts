@@ -146,6 +146,58 @@ export const payments = sqliteTable("payments", {
     .default(sql`(unixepoch('subsecond') * 1000)`),
 });
 
+/** Latest stock per Mahak `ProductDetail` (filled by sync job). */
+export const mahakVariantStock = sqliteTable("mahak_variant_stock", {
+  mahakProductDetailId: integer("mahak_product_detail_id").primaryKey(),
+  mahakProductId: integer("mahak_product_id"),
+  productName: text("product_name").notNull().default(""),
+  color: text("color"),
+  size: text("size"),
+  barcode: text("barcode"),
+  stock: integer("stock").notNull().default(0),
+  priceRial: integer("price_rial").notNull().default(0),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+/** Shop slug + variant → Mahak detail (manual or auto-mapped by sync). */
+export const productMahakVariant = sqliteTable(
+  "product_mahak_variant",
+  {
+    productSlug: text("product_slug").notNull(),
+    color: text("color").notNull().default(""),
+    size: text("size").notNull().default(""),
+    mahakProductDetailId: integer("mahak_product_detail_id").notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({
+      columns: [table.productSlug, table.color, table.size],
+    }),
+  }),
+);
+
+/** Cached availability for storefront (updated every sync). */
+export const productVariantAvailability = sqliteTable(
+  "product_variant_availability",
+  {
+    productSlug: text("product_slug").notNull(),
+    color: text("color").notNull(),
+    size: text("size").notNull(),
+    quantity: integer("quantity").notNull().default(0),
+    inStock: integer("in_stock", { mode: "boolean" }).notNull().default(false),
+    syncedAt: integer("synced_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({
+      columns: [table.productSlug, table.color, table.size],
+    }),
+  }),
+);
+
+export const mahakSyncMeta = sqliteTable("mahak_sync_meta", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});
+
 export const assets = sqliteTable("assets", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   objectKey: text("object_key").notNull().unique(),

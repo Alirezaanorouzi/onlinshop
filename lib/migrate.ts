@@ -210,6 +210,38 @@ const tableMigrations = [
   )`,
   `CREATE INDEX IF NOT EXISTS orders_user_id_created_at ON orders(user_id, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS order_items_order_id ON order_items(order_id)`,
+  `CREATE TABLE IF NOT EXISTS mahak_variant_stock (
+    mahak_product_detail_id INTEGER PRIMARY KEY,
+    mahak_product_id INTEGER,
+    product_name TEXT NOT NULL DEFAULT '',
+    color TEXT,
+    size TEXT,
+    barcode TEXT,
+    stock INTEGER NOT NULL DEFAULT 0,
+    price_rial INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS product_mahak_variant (
+    product_slug TEXT NOT NULL,
+    color TEXT NOT NULL DEFAULT '',
+    size TEXT NOT NULL DEFAULT '',
+    mahak_product_detail_id INTEGER NOT NULL,
+    PRIMARY KEY (product_slug, color, size)
+  )`,
+  `CREATE TABLE IF NOT EXISTS product_variant_availability (
+    product_slug TEXT NOT NULL,
+    color TEXT NOT NULL,
+    size TEXT NOT NULL,
+    quantity INTEGER NOT NULL DEFAULT 0,
+    in_stock INTEGER NOT NULL DEFAULT 0,
+    synced_at INTEGER NOT NULL,
+    PRIMARY KEY (product_slug, color, size)
+  )`,
+  `CREATE TABLE IF NOT EXISTS mahak_sync_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS product_variant_availability_slug ON product_variant_availability(product_slug)`,
 ];
 
 function paymentStatusToOrderStatus(status: string): string {

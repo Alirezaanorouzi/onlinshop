@@ -4,7 +4,9 @@ import {
   type AdminProductBody,
   validateAdminProductBody,
 } from "@/lib/admin-product-validate";
+import { persistProductMahakLinks } from "@/lib/admin-product-mahak";
 import { deleteProduct, upsertProduct } from "@/lib/catalog-db";
+import { listProductMahakVariantLinks } from "@/lib/mahak-inventory-db";
 import { resolveProductBySlugParam } from "@/lib/catalog-server";
 import { isSqliteCatalog } from "@/lib/env";
 import { normalizeProductGallery } from "@/lib/product-gallery";
@@ -32,7 +34,8 @@ export async function GET(
   if (!product) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
-  return Response.json({ product });
+  const mahakLinks = listProductMahakVariantLinks(product.slug);
+  return Response.json({ product, mahakLinks });
 }
 
 export async function PUT(
@@ -89,6 +92,8 @@ export async function PUT(
     colors: body.colors,
     sizes: body.sizes,
   });
+
+  persistProductMahakLinks(body.slug, body);
 
   revalidateStorefrontCatalog({
     collection: body.collection,

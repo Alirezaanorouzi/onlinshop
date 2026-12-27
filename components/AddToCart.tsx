@@ -1,10 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { isVariantInStock } from "@/lib/catalog";
 import { useCart } from "@/lib/cart";
 import { formatNumber, formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/types";
+
+type VariantStock = { color: string; size: string; inStock: boolean };
+
+function stockFromMap(
+  map: Map<string, boolean>,
+  color: string,
+  size: string,
+  fallback: boolean,
+): boolean {
+  const hit = map.get(`${color}\0${size}`);
+  return hit ?? fallback;
+}
 
 export function AddToCart({ product }: { product: Product }) {
   const { addItem } = useCart();
@@ -12,8 +24,53 @@ export function AddToCart({ product }: { product: Product }) {
   const [size, setSize] = useState(product.sizes[0] ?? "");
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const [stockByVariant, setStockByVariant] = useState<Map<string, boolean>>(
+    () => new Map(),
+  );
+  const [stockLoaded, setStockLoaded] = useState(false);
 
-  const inStock = isVariantInStock(product, size, color);
+  useEffect(() => {
+    let cancelled = false;
+    const ac = new AbortController();
+
+    async function loadStock() {
+      try {
+        const res = await fetch(
+          `/api/products/${encodeURIComponent(product.slug)}/availability`,
+          { signal: ac.signal, cache: "no-store" },
+        );
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          variants?: VariantStock[];
+        };
+        if (cancelled || !data.variants?.length) return;
+        const next = new Map<string, boolean>();
+        for (const v of data.variants) {
+          next.set(`${v.color}\0${v.size}`, v.inStock);
+        }
+        setStockByVariant(next);
+      } catch {
+        // Keep catalog fallbacks.
+      } finally {
+        if (!cancelled) setStockLoaded(true);
+      }
+    }
+
+    void loadStock();
+    return () => {
+      cancelled = true;
+      ac.abort();
+    };
+  }, [product.slug]);
+
+  const catalogInStock = (s: string, c: string) =>
+    isVariantInStock(product, s, c);
+
+  const variantInStock = (s: string, c: string) =>
+    stockFromMap(stockByVariant, c, s, catalogInStock(s, c));
+
+  const inStock = variantInStock(size, color);
+
   const colorName = useMemo(
     () => product.colors.find((item) => item.id === color)?.name,
     [product.colors, color],
@@ -22,13 +79,18 @@ export function AddToCart({ product }: { product: Product }) {
   function chooseColor(nextColor: string) {
     setColor(nextColor);
     setAdded(false);
-    if (!isVariantInStock(product, size, nextColor)) {
-      const available = product.sizes.find((item) =>
-        isVariantInStock(product, item, nextColor),
-      );
-      if (available) setSize(available);
-    }
+    const available = product.sizes.find((item) =>
+      variantInStock(item, nextColor),
+    );
+    if (available) setSize(available);
   }
+
+  const stockLabel =
+    color && size
+      ? inStock
+        ? "موجود در انبار"
+        : "ناموجود در انبار"
+      : null;
 
   return (
     <div className="mt-8 space-y-6">
@@ -55,13 +117,13 @@ export function AddToCart({ product }: { product: Product }) {
         <p className="mb-3 text-sm text-muted">سایز</p>
         <div className="flex flex-wrap gap-2">
           {product.sizes.map((item) => {
-            const available = isVariantInStock(product, item, color);
+            const available = variantInStock(item, color);
             const selected = item === size;
             return (
               <button
                 key={item}
                 type="button"
-                disabled={!available}
+                disabled={stockLoaded && !available}
                 onClick={() => {
                   setSize(item);
                   setAdded(false);
@@ -77,6 +139,15 @@ export function AddToCart({ product }: { product: Product }) {
             );
           })}
         </div>
+        {stockLabel && (
+          <p
+            className={`mt-3 text-sm ${inStock ? "text-emerald-400/90" : "text-red-400/90"}`}
+            role="status"
+            aria-live="polite"
+          >
+            {stockLabel}
+          </p>
+        )}
       </div>
       <div className="flex items-center gap-3">
         <button

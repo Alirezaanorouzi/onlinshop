@@ -70,6 +70,11 @@ SITE_URL=https://دامنه-شما.ir
 # MAHAK_API=https://mahakacc.mahaksoft.com/API/v3
 # MAHAK_USERNAME=
 # MAHAK_PASSWORD=
+# MAHAK_STORE_ID=   # اختیاری — فیلتر انبار
+# همگام‌سازی موجودی هر ۵ دقیقه: CRON_SECRET در env + کرون لیارا
+# GET https://دامنه-شما.ir/api/cron/mahak-sync
+# Header: Authorization: Bearer <CRON_SECRET>
+# دستی: npm run mahak:sync (شِل اپ)
 
 # اسنپ‌پی (پرداخت اقساطی) — IP خروجی سرور را در portal.snapppay.ir whitelist کنید
 # SNAPPPAY_BASE_URL=https://api.snapppay.ir

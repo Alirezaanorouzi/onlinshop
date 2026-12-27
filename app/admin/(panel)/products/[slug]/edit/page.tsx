@@ -3,7 +3,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ProductForm } from "@/components/admin/ProductForm";
-import { adminFetch, saveProduct } from "@/lib/admin-api";
+import { adminFetch, saveProduct, type MahakLinkInput } from "@/lib/admin-api";
 import { productToInput } from "@/lib/product-input";
 import type { Product } from "@/lib/types";
 import { slugFromParams } from "@/lib/slug-param";
@@ -15,6 +15,7 @@ export default function EditProductPage() {
   const [initial, setInitial] = useState<ReturnType<typeof productToInput> | null>(
     null,
   );
+  const [mahakLinks, setMahakLinks] = useState<MahakLinkInput[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -31,8 +32,12 @@ export default function EditProductPage() {
           }
           return;
         }
-        const data = (await response.json()) as { product: Product };
+        const data = (await response.json()) as {
+          product: Product;
+          mahakLinks?: MahakLinkInput[];
+        };
         setInitial(productToInput(data.product));
+        setMahakLinks(data.mahakLinks ?? []);
       })
       .catch(() => setError("بارگذاری ناموفق"));
   }, [slug]);
@@ -52,6 +57,7 @@ export default function EditProductPage() {
       <h1 className="px-4 pt-8 text-xl font-semibold">ویرایش محصول</h1>
       <ProductForm
         initial={initial}
+        initialMahakLinks={mahakLinks}
         isNew={false}
         onSubmit={async (input) => {
           await saveProduct(input, false);
