@@ -24,6 +24,7 @@
     "sms:test-order-paid": "node ./node_modules/tsx/dist/cli.mjs scripts/test-order-paid-sms.ts",
     "mahak:variants": "node ./node_modules/tsx/dist/cli.mjs scripts/mahak-list-variants.ts",
     "mahak:sync": "node ./node_modules/tsx/dist/cli.mjs scripts/mahak-sync.ts",
+    "mahak:report": "node ./node_modules/tsx/dist/cli.mjs scripts/mahak-shop-report.ts",
     "storage:up": "docker compose up -d",
     "storage:down": "docker compose down",
     "storage:init": "tsx scripts/init-seaweed-bucket.ts"

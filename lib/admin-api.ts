@@ -81,6 +81,27 @@ export type ProductInput = {
   mahakLinks?: MahakLinkInput[];
 };
 
+export async function saveAdminMahakLinks(
+  slug: string,
+  links: MahakLinkInput[],
+) {
+  const response = await adminFetch(
+    `/api/admin/products/${encodeURIComponent(slug)}/mahak-links`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ links }),
+    },
+  );
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(text || "ذخیرهٔ اتصال محک ناموفق");
+  }
+  return (await response.json()) as {
+    ok: boolean;
+    saved: { count: number; links: MahakLinkInput[] };
+  };
+}
+
 export async function listAdminMahakVariants(
   search = "",
   options?: { refresh?: boolean },
@@ -92,8 +113,8 @@ export async function listAdminMahakVariants(
   const response = await adminFetch(
     `/api/admin/mahak/variants${qs ? `?${qs}` : ""}`,
   );
+  const text = await response.text();
   if (!response.ok) {
-    const text = await response.text();
     let message = text;
     try {
       const body = JSON.parse(text) as { error?: string };
@@ -101,10 +122,19 @@ export async function listAdminMahakVariants(
     } catch {
       /* plain text */
     }
-    throw new Error(message);
+    throw new Error(message || "بارگذاری محک ناموفق");
   }
-  const data = (await response.json()) as { variants: MahakPickerVariant[] };
-  return data.variants;
+  const data = JSON.parse(text) as {
+    variants: MahakPickerVariant[];
+    sync?: {
+      ok: boolean;
+      skipped?: boolean;
+      reason?: string;
+      mapped?: number;
+      mahakVariants?: number;
+    };
+  };
+  return data;
 }
 
 export async function listAdminProducts() {

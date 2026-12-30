@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   listAdminMahakVariants,
+  saveAdminMahakLinks,
   type MahakLinkInput,
   type MahakPickerVariant,
 } from "@/lib/admin-api";
@@ -37,6 +38,9 @@ export function MahakVariantLinksField({
   const [search, setSearch] = useState(productName);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [syncHint, setSyncHint] = useState<string | null>(null);
+  const [saveHint, setSaveHint] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const matrix = useMemo(() => {
     return sizes.flatMap((size) =>
@@ -56,9 +60,15 @@ export function MahakVariantLinksField({
     async (opts?: { refresh?: boolean }) => {
       setLoading(true);
       setLoadError(null);
+      setSyncHint(null);
       try {
-        const rows = await listAdminMahakVariants(search, opts);
-        setVariants(rows);
+        const response = await listAdminMahakVariants(search, opts);
+        setVariants(response.variants);
+        if (response.sync?.ok && opts?.refresh) {
+          setSyncHint(
+            `از محک ${response.sync.mahakVariants ?? 0} کالا دریافت شد. تطبیق خودکار با نام: ${response.sync.mapped ?? 0} (اتصال دستی از جدول زیر مهم‌تر است).`,
+          );
+        }
       } catch (err) {
         setLoadError(err instanceof Error ? err.message : "بارگذاری لیست محک ناموفق");
       } finally {
@@ -77,19 +87,41 @@ export function MahakVariantLinksField({
     setSearch(productName);
   }, [productName]);
 
+  async function persistLinks(next: MahakLinkInput[]) {
+    if (!productSlug) return;
+    setSaving(true);
+    setSaveHint(null);
+    try {
+      const result = await saveAdminMahakLinks(productSlug, next);
+      setSaveHint(
+        result.saved.count > 0
+          ? `${result.saved.count} اتصال محک ذخیره شد — موجودی همین محصول در سایت به‌روز شد.`
+          : "اتصال محک حذف شد.",
+      );
+    } catch (err) {
+      setLoadError(
+        err instanceof Error ? err.message : "ذخیرهٔ اتصال محک ناموفق بود",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
   function setLink(colorId: string, size: string, detailId: number | null) {
     const rest = value.filter((l) => !(l.color === colorId && l.size === size));
-    if (detailId && detailId > 0) {
-      onChange([...rest, { color: colorId, size, mahakProductDetailId: detailId }]);
-    } else {
-      onChange(rest);
-    }
+    const next =
+      detailId && detailId > 0
+        ? [...rest, { color: colorId, size, mahakProductDetailId: detailId }]
+        : rest;
+    onChange(next);
+    void persistLinks(next);
   }
 
   if (!productSlug) {
     return (
       <p className="text-sm text-muted">
-        پس از ذخیرهٔ محصول، اتصال موجودی محک را تنظیم کنید.
+        پس از ایجاد محصول، یک‌بار ذخیره کنید و دوباره ویرایش را باز کنید تا موجودی
+        محک را وصل کنید.
       </p>
     );
   }
@@ -104,8 +136,9 @@ export function MahakVariantLinksField({
     <fieldset className="space-y-4 rounded-xl border border-white/10 p-4">
       <legend className="px-1 text-sm text-gold">موجودی محک (هر رنگ و سایز)</legend>
       <p className="text-xs leading-relaxed text-muted">
-        از لیست زیر همان کالا را در محک انتخاب کنید — نیازی به کپی کردن شماره نیست.
-        لیست از حسابداری همگام می‌شود.
+        اول «بروزرسانی از محک» را بزنید، بعد برای هر سایز/رنگ همان سطر کالا را از لیست
+        انتخاب کنید. با انتخاب، اتصال <strong className="text-cream/90">بلافاصله ذخیره</strong>{" "}
+        می‌شود (نیازی به انتظار برای دکمهٔ ذخیرهٔ کل محصول نیست).
       </p>
 
       <div className="flex flex-wrap items-end gap-2">
@@ -137,57 +170,74 @@ export function MahakVariantLinksField({
       </div>
 
       {loadError && (
-        <p className="text-sm text-red-300">{loadError}</p>
+        <p className="rounded-lg border border-red-500/40 bg-red-950/30 px-3 py-2 text-sm text-red-200">
+          {loadError}
+        </p>
+      )}
+      {syncHint && !loadError && (
+        <p className="text-sm text-gold">{syncHint}</p>
+      )}
+      {saveHint && (
+        <p className="text-sm text-emerald-400/90" role="status">
+          {saving ? "در حال ذخیره…" : saveHint}
+        </p>
       )}
 
       <div className="overflow-x-auto">
-          <table className="w-full min-w-[28rem] text-left text-sm">
-            <thead>
-              <tr className="border-b border-white/10 text-muted">
-                <th className="py-2 pe-2 font-normal">رنگ</th>
-                <th className="py-2 pe-2 font-normal">سایز</th>
-                <th className="py-2 font-normal">کالا در محک</th>
-              </tr>
-            </thead>
-            <tbody>
-              {matrix.map(({ size, colorId, colorName }) => {
-                const selectedId = linkMap.get(`${colorId}\0${size}`) ?? 0;
-                return (
-                  <tr key={`${colorId}-${size}`} className="border-b border-white/5">
-                    <td className="py-2 pe-2 text-cream/90">{colorName || colorId}</td>
-                    <td className="py-2 pe-2" dir="ltr">
-                      {size}
-                    </td>
-                    <td className="py-2">
-                      <select
-                        value={selectedId || ""}
-                        onChange={(e) => {
-                          const raw = e.target.value;
-                          setLink(
-                            colorId,
-                            size,
-                            raw ? Number.parseInt(raw, 10) : null,
-                          );
-                        }}
-                        className="w-full max-w-md rounded border border-white/15 bg-ink px-2 py-1.5 text-sm"
-                      >
-                        <option value="">— انتخاب نشده —</option>
-                        {variants.map((row) => (
-                          <option
-                            key={row.mahakProductDetailId}
-                            value={row.mahakProductDetailId}
-                          >
-                            {formatOption(row)}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <table className="w-full min-w-[28rem] text-left text-sm">
+          <thead>
+            <tr className="border-b border-white/10 text-muted">
+              <th className="py-2 pe-2 font-normal">رنگ</th>
+              <th className="py-2 pe-2 font-normal">سایز</th>
+              <th className="py-2 font-normal">کالا در محک</th>
+            </tr>
+          </thead>
+          <tbody>
+            {matrix.map(({ size, colorId, colorName }) => {
+              const selectedId = linkMap.get(`${colorId}\0${size}`) ?? 0;
+              return (
+                <tr key={`${colorId}-${size}`} className="border-b border-white/5">
+                  <td className="py-2 pe-2 text-cream/90">{colorName || colorId}</td>
+                  <td className="py-2 pe-2" dir="ltr">
+                    {size}
+                  </td>
+                  <td className="py-2">
+                    <select
+                      value={selectedId || ""}
+                      disabled={saving || variants.length === 0}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        setLink(
+                          colorId,
+                          size,
+                          raw ? Number.parseInt(raw, 10) : null,
+                        );
+                      }}
+                      className="w-full max-w-md rounded border border-white/15 bg-ink px-2 py-1.5 text-sm disabled:opacity-50"
+                    >
+                      <option value="">— انتخاب نشده —</option>
+                      {variants.map((row) => (
+                        <option
+                          key={row.mahakProductDetailId}
+                          value={row.mahakProductDetailId}
+                        >
+                          {formatOption(row)}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {variants.length === 0 && !loading && !loadError && (
+        <p className="text-sm text-muted">
+          لیست خالی است — «بروزرسانی از محک» را بزنید یا متغیرهای MAHAK_* را روی سرور
+          بررسی کنید.
+        </p>
+      )}
     </fieldset>
   );
 }
