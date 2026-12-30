@@ -66,7 +66,7 @@ export function MahakVariantLinksField({
         setVariants(response.variants);
         if (response.sync?.ok && opts?.refresh) {
           setSyncHint(
-            `از محک ${response.sync.mahakVariants ?? 0} کالا دریافت شد. تطبیق خودکار با نام: ${response.sync.mapped ?? 0} (اتصال دستی از جدول زیر مهم‌تر است).`,
+            `${response.sync.mahakVariants ?? 0} کالا از محک دریافت شد (برای همهٔ محصولات سایت). تطبیق خودکار فقط با نام یکسان: ${response.sync.mapped ?? 0} — برای این محصول از جدول زیر انتخاب کنید.`,
           );
         }
       } catch (err) {
@@ -136,9 +136,13 @@ export function MahakVariantLinksField({
     <fieldset className="space-y-4 rounded-xl border border-white/10 p-4">
       <legend className="px-1 text-sm text-gold">موجودی محک (هر رنگ و سایز)</legend>
       <p className="text-xs leading-relaxed text-muted">
-        اول «بروزرسانی از محک» را بزنید، بعد برای هر سایز/رنگ همان سطر کالا را از لیست
-        انتخاب کنید. با انتخاب، اتصال <strong className="text-cream/90">بلافاصله ذخیره</strong>{" "}
-        می‌شود (نیازی به انتظار برای دکمهٔ ذخیرهٔ کل محصول نیست).
+        <strong className="text-cream/90">«بروزرسانی از محک»</strong> فقط لیست انبار
+        محک را از سرور می‌گیرد (مثلاً ۱۶ کالا) و برای <strong>کل فروشگاه</strong>{" "}
+        همگام می‌کند — خودکار به <strong>همین محصول</strong> وصل نمی‌شود مگر نام دقیقاً
+        یکی باشد. برای هر <strong>رنگ + سایز</strong> در جدول پایین، همان سطر را در
+        ستون «کالا در محک» انتخاب کنید؛ با انتخاب، اتصال{" "}
+        <strong className="text-cream/90">بلافاصله ذخیره</strong> می‌شود. فقط «ذخیره
+        تغییرات» بدون انتخاب در جدول = همچنان ناموجود در سایت.
       </p>
 
       <div className="flex flex-wrap items-end gap-2">
