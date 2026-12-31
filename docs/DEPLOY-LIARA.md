@@ -71,6 +71,8 @@ SITE_URL=https://دامنه-شما.ir
 # MAHAK_USERNAME=
 # MAHAK_PASSWORD=
 # MAHAK_STORE_ID=   # اختیاری — فیلتر انبار
+# MAHAK_BANK_ID=    # اختیاری — بانک دریافت پرداخت آنلاین؛ اگر خالی باشد اولین بانک محک
+# MAHAK_CASH_CODE=  # اختیاری — فقط اگر بانک نباشد
 # همگام‌سازی موجودی هر ۵ دقیقه: CRON_SECRET در env + کرون لیارا
 # GET https://دامنه-شما.ir/api/cron/mahak-sync
 # Header: Authorization: Bearer <CRON_SECRET>

@@ -19,10 +19,12 @@ type MahakJson = Record<string, unknown>;
 export type MahakSession = {
   token: string;
   userTitle: string;
+  visitorId: number;
 };
 
 let cachedToken: string | null = null;
 let cachedUserTitle = "";
+let cachedVisitorId = 0;
 let tokenExpiresAtMs = 0;
 
 /** Swagger page or API root both work. Login is POST {base}/Sync/LoginV2. */
@@ -91,7 +93,11 @@ async function readJson(response: Response): Promise<MahakJson> {
  */
 export async function loginMahak(): Promise<MahakSession> {
   if (cachedToken && Date.now() < tokenExpiresAtMs) {
-    return { token: cachedToken, userTitle: cachedUserTitle };
+    return {
+      token: cachedToken,
+      userTitle: cachedUserTitle,
+      visitorId: cachedVisitorId,
+    };
   }
 
   const userName = getMahakUsername();
@@ -117,22 +123,30 @@ export async function loginMahak(): Promise<MahakSession> {
   const token = typeof tokenValue === "string" ? tokenValue : "";
   const titleValue = field(dataObj, "userTitle");
   const userTitle = typeof titleValue === "string" ? titleValue : "";
+  const visitorRaw = field(dataObj, "visitorId") ?? field(body, "visitorId");
+  const visitorId =
+    typeof visitorRaw === "number"
+      ? visitorRaw
+      : Number.parseInt(String(visitorRaw ?? ""), 10) || 0;
 
   if (!response.ok || field(body, "result") === false || !token) {
     cachedToken = null;
+    cachedVisitorId = 0;
     tokenExpiresAtMs = 0;
     throw new Error(messageFromBody(body, "ورود به محک ناموفق بود"));
   }
 
   cachedToken = token;
   cachedUserTitle = userTitle;
+  cachedVisitorId = visitorId;
   tokenExpiresAtMs = Date.now() + TOKEN_TTL_MS;
-  return { token, userTitle };
+  return { token, userTitle, visitorId };
 }
 
 export function clearMahakSession() {
   cachedToken = null;
   cachedUserTitle = "";
+  cachedVisitorId = 0;
   tokenExpiresAtMs = 0;
 }
 
@@ -180,4 +194,31 @@ export async function fetchMahakProductVariants(options?: {
 }): Promise<MahakProductVariant[]> {
   const objects = await fetchMahakSyncObjects();
   return listMahakProductVariants(objects, options);
+}
+
+/** Warehouse / bank / cash lists used when posting a paid sales invoice. */
+export async function fetchMahakSaleContextObjects(): Promise<
+  Record<string, unknown>
+> {
+  const body = await mahakFetch("/Sync/GetAllData", {
+    method: "POST",
+    body: {
+      fromStoreVersion: 0,
+      fromBankVersion: 0,
+      fromCashVersion: 0,
+      fromVisitorVersion: 0,
+      pageSize: 200,
+    },
+  });
+  return getMahakSyncObjects(body);
+}
+
+/** `POST /Sync/SaveAllDataV2` — people, orders, receipts in one request. */
+export async function saveMahakAllData(
+  payload: Record<string, unknown>,
+): Promise<MahakJson> {
+  return mahakFetch("/Sync/SaveAllDataV2", {
+    method: "POST",
+    body: payload,
+  });
 }

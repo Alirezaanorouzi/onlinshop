@@ -267,7 +267,7 @@ export function MahakVariantLinksField({
           }}
           className="mt-1 w-full rounded-lg border border-white/15 bg-ink px-3 py-2 text-sm disabled:opacity-50"
         >
-          <option value="">— انتخاب نشده (ناموجود در سایت) —</option>
+          <option value="">— انتخاب نشده (موجودی کاتالوگ سایت) —</option>
           {groups.map((group) => (
             <option key={group.mahakProductId} value={group.mahakProductId}>
               {group.productName}

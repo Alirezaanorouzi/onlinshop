@@ -203,6 +203,9 @@ export type AdminOrder = {
   shippingPostalCode: string;
   createdAt: string;
   refId: string | null;
+  mahakPostStatus: "pending" | "posted" | "skipped" | "failed" | null;
+  mahakPostLabel: string;
+  mahakPostError: string | null;
   items: {
     productSlug: string;
     productName: string;

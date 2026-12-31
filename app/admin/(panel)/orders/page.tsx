@@ -146,6 +146,19 @@ export default function AdminOrdersPage() {
                   >
                     {order.shipmentLabel}
                   </span>
+                  {order.mahakPostLabel && order.mahakPostLabel !== "—" && (
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs ${
+                        order.mahakPostStatus === "posted"
+                          ? "bg-emerald-950/50 text-emerald-200"
+                          : order.mahakPostStatus === "failed"
+                            ? "bg-red-950/40 text-red-200"
+                            : "bg-white/10 text-muted"
+                      }`}
+                    >
+                      {order.mahakPostLabel}
+                    </span>
+                  )}
                   <span className="min-w-0 flex-1 truncate text-sm">
                     {order.shippingFullName}
                   </span>
@@ -163,6 +176,12 @@ export default function AdminOrdersPage() {
                     {order.refId && (
                       <p className="mt-1 text-muted" dir="ltr">
                         پیگیری زرین‌پال: {order.refId}
+                      </p>
+                    )}
+                    {order.mahakPostLabel && order.mahakPostLabel !== "—" && (
+                      <p className="mt-1 text-muted">
+                        محک: {order.mahakPostLabel}
+                        {order.mahakPostError ? ` — ${order.mahakPostError}` : ""}
                       </p>
                     )}
 

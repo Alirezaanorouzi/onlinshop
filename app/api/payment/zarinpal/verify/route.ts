@@ -35,6 +35,12 @@ export async function POST(request: Request) {
   }
 
   if (payment.status === "paid" && payment.refId) {
+    try {
+      const { postPaidPaymentToMahak } = await import("@/lib/mahak-order-post");
+      await postPaidPaymentToMahak(authority);
+    } catch (err) {
+      console.error("[mahak-order] paid post failed:", err);
+    }
     return Response.json({
       ok: true,
       refId: payment.refId,

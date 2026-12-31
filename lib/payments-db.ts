@@ -98,13 +98,20 @@ export async function markPaymentPaid(authority: string, refId: string) {
     .run();
   setOrderStatusByPaymentAuthority(authority, "paid");
 
-  if (alreadyPaid) return;
+  if (!alreadyPaid) {
+    try {
+      const { notifyOwnerOrderPaid } = await import("@/lib/order-owner-notify");
+      await notifyOwnerOrderPaid(authority, refId);
+    } catch (err) {
+      console.error("[order-notify] paid notify failed:", err);
+    }
+  }
 
   try {
-    const { notifyOwnerOrderPaid } = await import("@/lib/order-owner-notify");
-    await notifyOwnerOrderPaid(authority, refId);
+    const { postPaidPaymentToMahak } = await import("@/lib/mahak-order-post");
+    await postPaidPaymentToMahak(authority);
   } catch (err) {
-    console.error("[order-notify] paid notify failed:", err);
+    console.error("[mahak-order] paid post failed:", err);
   }
 }
 

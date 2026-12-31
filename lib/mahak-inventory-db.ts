@@ -51,7 +51,7 @@ export function getVariantAvailability(
     )
     .get();
 
-  if (row) {
+  if (row && productHasMahakLinks(productSlug)) {
     return {
       inStock: row.inStock,
       quantity: row.quantity,
@@ -60,7 +60,7 @@ export function getVariantAvailability(
     };
   }
 
-  if (isMahakEnvConfigured()) {
+  if (isMahakEnvConfigured() && productHasMahakLinks(productSlug)) {
     return { inStock: false, quantity: 0, source: "mahak", syncedAt: null };
   }
 
@@ -343,6 +343,10 @@ export function listProductMahakVariantLinks(
       size: row.size,
       mahakProductDetailId: row.mahakProductDetailId,
     }));
+}
+
+export function productHasMahakLinks(productSlug: string): boolean {
+  return listProductMahakVariantLinks(productSlug).length > 0;
 }
 
 export function replaceProductMahakVariantLinks(

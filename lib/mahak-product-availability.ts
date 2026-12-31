@@ -2,6 +2,7 @@ import {
   getMahakDetailMap,
   listMahakVariantsFromDb,
   patchProductVariantAvailability,
+  productHasMahakLinks,
   variantKeysForProduct,
 } from "@/lib/mahak-inventory-db";
 import { getDb } from "@/db/index";
@@ -17,6 +18,11 @@ export function refreshProductAvailabilityFromMahak(productSlug: string) {
     .where(eq(products.slug, productSlug))
     .get();
   if (!product) return;
+
+  if (!productHasMahakLinks(productSlug)) {
+    patchProductVariantAvailability(productSlug, []);
+    return;
+  }
 
   const sizes = product.sizes ?? [];
   const colors = product.colors ?? [];

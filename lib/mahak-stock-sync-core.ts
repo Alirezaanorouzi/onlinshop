@@ -9,6 +9,7 @@ import {
   upsertMahakVariantStock,
   variantKeysForProduct,
 } from "@/lib/mahak-inventory-db";
+import { reconcileMahakStockHolds } from "@/lib/mahak-order-db";
 
 export type MahakStockSyncResult = {
   ok: boolean;
@@ -50,11 +51,18 @@ export function applyMahakStockRows(
     upsertMahakVariantStock(payload);
   }
 
+  reconcileMahakStockHolds();
+
   const snapshot = listMahakVariantsFromDb();
   const stockByDetailId = new Map(
     snapshot.map((row) => [row.productDetailId, row]),
   );
   const detailMap = getMahakDetailMap();
+  const linkedProductSlugs = new Set<string>();
+  for (const key of detailMap.keys()) {
+    const slugEnd = key.indexOf("\0");
+    if (slugEnd > 0) linkedProductSlugs.add(key.slice(0, slugEnd));
+  }
   const shopProducts = listShopProductsForMahakSync();
   const availability: {
     productSlug: string;
@@ -71,6 +79,7 @@ export function applyMahakStockRows(
     const sizes = product.sizes ?? [];
     const colors = product.colors ?? [];
     if (sizes.length === 0 || colors.length === 0) continue;
+    if (!linkedProductSlugs.has(product.slug)) continue;
 
     const keys = variantKeysForProduct(sizes, colors);
     for (const { color, size } of keys) {

@@ -137,6 +137,13 @@ export async function runMahakStockSync(): Promise<MahakStockSyncResult> {
     !previousVersions ||
     previousVersions.fromProductDetailVersion === 0;
 
+  try {
+    const { retryPendingMahakOrderPosts } = await import("@/lib/mahak-order-post");
+    await retryPendingMahakOrderPosts();
+  } catch (err) {
+    console.error("[mahak-order] retry failed:", err);
+  }
+
   let objects: Record<string, unknown>;
   try {
     objects = await fetchMahakSyncObjects(

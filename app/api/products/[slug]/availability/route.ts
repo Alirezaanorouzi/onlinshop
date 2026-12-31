@@ -1,7 +1,9 @@
+import { isVariantInStock } from "@/lib/catalog-meta";
 import { getProductBySlug } from "@/lib/catalog-db";
 import {
   getVariantAvailability,
   listVariantAvailabilityForProduct,
+  productHasMahakLinks,
 } from "@/lib/mahak-inventory-db";
 import { isMahakConfigured } from "@/lib/mahak";
 import { variantKeysForProduct } from "@/lib/mahak-match";
@@ -20,7 +22,7 @@ export async function GET(
   if (!color && !size) {
     const rows = listVariantAvailabilityForProduct(slug);
     const syncedAt = rows.find((r) => r.syncedAt)?.syncedAt ?? null;
-    if (rows.length > 0) {
+    if (rows.length > 0 && productHasMahakLinks(slug)) {
       return Response.json({
         source: "mahak",
         syncedAt: syncedAt?.toISOString() ?? null,
@@ -33,7 +35,7 @@ export async function GET(
       });
     }
 
-    if (isMahakConfigured()) {
+    if (isMahakConfigured() && productHasMahakLinks(slug)) {
       const product = getProductBySlug(slug);
       const keys = product
         ? variantKeysForProduct(product.sizes, product.colors)
@@ -47,6 +49,24 @@ export async function GET(
           inStock: false,
           quantity: 0,
         })),
+      });
+    }
+
+    const product = getProductBySlug(slug);
+    if (product) {
+      const keys = variantKeysForProduct(product.sizes, product.colors);
+      return Response.json({
+        source: "catalog",
+        syncedAt: null,
+        variants: keys.map((k) => {
+          const inStock = isVariantInStock(product, k.size, k.color);
+          return {
+            color: k.color,
+            size: k.size,
+            inStock,
+            quantity: inStock ? 1 : 0,
+          };
+        }),
       });
     }
 

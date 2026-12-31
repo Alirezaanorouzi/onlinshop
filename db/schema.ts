@@ -198,6 +198,32 @@ export const mahakSyncMeta = sqliteTable("mahak_sync_meta", {
   value: text("value").notNull(),
 });
 
+/** Paid shop payment → Mahak sales invoice post status. */
+export const mahakOrderPosts = sqliteTable("mahak_order_posts", {
+  paymentAuthority: text("payment_authority").primaryKey(),
+  orderId: integer("order_id"),
+  status: text("status").notNull().default("pending"),
+  mahakOrderId: integer("mahak_order_id"),
+  mahakOrderCode: integer("mahak_order_code"),
+  lastError: text("last_error"),
+  attempts: integer("attempts").notNull().default(0),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+/**
+ * Local stock reserved after a paid sale until Mahak cloud stock catches up
+ * (desktop/Bazara may apply the invoice a few minutes later).
+ */
+export const mahakStockHolds = sqliteTable("mahak_stock_holds", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  orderId: integer("order_id").notNull(),
+  mahakProductDetailId: integer("mahak_product_detail_id").notNull(),
+  quantity: integer("quantity").notNull(),
+  mahakStockAtHold: integer("mahak_stock_at_hold").notNull(),
+  releasedAt: integer("released_at", { mode: "timestamp_ms" }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+});
+
 export const assets = sqliteTable("assets", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   objectKey: text("object_key").notNull().unique(),

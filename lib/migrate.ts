@@ -242,6 +242,27 @@ const tableMigrations = [
     value TEXT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS product_variant_availability_slug ON product_variant_availability(product_slug)`,
+  `CREATE TABLE IF NOT EXISTS mahak_order_posts (
+    payment_authority TEXT PRIMARY KEY,
+    order_id INTEGER,
+    status TEXT NOT NULL DEFAULT 'pending',
+    mahak_order_id INTEGER,
+    mahak_order_code INTEGER,
+    last_error TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS mahak_stock_holds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id INTEGER NOT NULL,
+    mahak_product_detail_id INTEGER NOT NULL,
+    quantity INTEGER NOT NULL,
+    mahak_stock_at_hold INTEGER NOT NULL,
+    released_at INTEGER,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS mahak_stock_holds_detail ON mahak_stock_holds(mahak_product_detail_id)`,
+  `CREATE INDEX IF NOT EXISTS mahak_stock_holds_order ON mahak_stock_holds(order_id)`,
 ];
 
 function paymentStatusToOrderStatus(status: string): string {
