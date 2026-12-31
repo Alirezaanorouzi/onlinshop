@@ -20,6 +20,16 @@ export type MahakProductVariant = {
   storeId: number | null;
 };
 
+export type MahakRowVersions = {
+  fromProductVersion: number;
+  fromProductDetailVersion: number;
+  fromProductDetailStoreAssetVersion: number;
+  fromVisitorProductVersion: number;
+  fromStoreVersion: number;
+  fromProductPropertyVersion: number;
+  fromPropertyDescriptionVersion: number;
+};
+
 function field(obj: unknown, name: string): unknown {
   if (!obj || typeof obj !== "object") return undefined;
   const record = obj as Record<string, unknown>;
@@ -44,6 +54,15 @@ function asString(value: unknown): string | null {
   return s.length > 0 ? s : null;
 }
 
+function maxRowVersion(rows: Record<string, unknown>[]): number {
+  let max = 0;
+  for (const row of rows) {
+    const v = asNumber(field(row, "rowVersion"));
+    if (v > max) max = v;
+  }
+  return max;
+}
+
 /** `POST /Sync/GetAllData` body → entity lists (Products, ProductDetails, …). */
 export function getMahakSyncObjects(
   responseBody: Record<string, unknown>,
@@ -59,26 +78,79 @@ export function getMahakSyncObjects(
   return {};
 }
 
-export function buildMahakProductSyncRequest(
-  rowVersions: {
-    fromProductVersion?: number;
-    fromProductDetailVersion?: number;
-    fromProductDetailStoreAssetVersion?: number;
-    fromStoreVersion?: number;
-    fromProductPropertyVersion?: number;
-    fromPropertyDescriptionVersion?: number;
-  } = {},
-) {
+export function emptyMahakRowVersions(): MahakRowVersions {
   return {
-    pageSize: 500,
     fromProductVersion: 0,
     fromProductDetailVersion: 0,
     fromProductDetailStoreAssetVersion: 0,
+    fromVisitorProductVersion: 0,
     fromStoreVersion: 0,
     fromProductPropertyVersion: 0,
     fromPropertyDescriptionVersion: 0,
+  };
+}
+
+export function buildMahakProductSyncRequest(
+  rowVersions: Partial<MahakRowVersions> = {},
+) {
+  return {
+    pageSize: 500,
+    ...emptyMahakRowVersions(),
     ...rowVersions,
   };
+}
+
+export function maxMahakRowVersions(
+  objects: Record<string, unknown>,
+  previous: MahakRowVersions = emptyMahakRowVersions(),
+): MahakRowVersions {
+  const products = asArray(field(objects, "products"));
+  const details = asArray(field(objects, "productDetails"));
+  const assets = asArray(field(objects, "productDetailStoreAssets"));
+  const visitors = asArray(field(objects, "visitorProducts"));
+  return {
+    fromProductVersion: Math.max(previous.fromProductVersion, maxRowVersion(products)),
+    fromProductDetailVersion: Math.max(
+      previous.fromProductDetailVersion,
+      maxRowVersion(details),
+    ),
+    fromProductDetailStoreAssetVersion: Math.max(
+      previous.fromProductDetailStoreAssetVersion,
+      maxRowVersion(assets),
+    ),
+    fromVisitorProductVersion: Math.max(
+      previous.fromVisitorProductVersion,
+      maxRowVersion(visitors),
+    ),
+    fromStoreVersion: previous.fromStoreVersion,
+    fromProductPropertyVersion: previous.fromProductPropertyVersion,
+    fromPropertyDescriptionVersion: previous.fromPropertyDescriptionVersion,
+  };
+}
+
+export function listDeletedMahakDetailIds(
+  objects: Record<string, unknown>,
+): number[] {
+  return asArray(field(objects, "productDetails"))
+    .filter((detail) => field(detail, "deleted") === true)
+    .map((detail) => asNumber(field(detail, "productDetailId")))
+    .filter((id) => id > 0);
+}
+
+export type MahakVisitorDelta = {
+  productDetailId: number;
+  deleted: boolean;
+};
+
+export function listMahakVisitorDeltas(
+  objects: Record<string, unknown>,
+): MahakVisitorDelta[] {
+  return asArray(field(objects, "visitorProducts"))
+    .map((row) => ({
+      productDetailId: asNumber(field(row, "productDetailId")),
+      deleted: field(row, "deleted") === true,
+    }))
+    .filter((row) => row.productDetailId > 0);
 }
 
 /**
@@ -87,13 +159,13 @@ export function buildMahakProductSyncRequest(
  */
 export function listMahakProductVariants(
   objects: Record<string, unknown>,
-  options?: { storeId?: number },
+  options?: { storeId?: number; nameByProductId?: Map<number, string> },
 ): MahakProductVariant[] {
   const products = asArray(field(objects, "products"));
   const details = asArray(field(objects, "productDetails"));
   const assets = asArray(field(objects, "productDetailStoreAssets"));
 
-  const nameByProductId = new Map<number, string>();
+  const nameByProductId = new Map<number, string>(options?.nameByProductId);
   for (const product of products) {
     const id = asNumber(field(product, "productId"));
     if (!id) continue;
@@ -105,6 +177,7 @@ export function listMahakProductVariants(
 
   const stockByDetailId = new Map<number, { stock: number; storeId: number | null }>();
   for (const asset of assets) {
+    if (field(asset, "deleted") === true) continue;
     const detailId = asNumber(field(asset, "productDetailId"));
     if (!detailId) continue;
     const storeId = asNumber(field(asset, "storeId")) || null;
@@ -138,4 +211,13 @@ export function listMahakProductVariants(
       };
     })
     .sort((a, b) => a.productName.localeCompare(b.productName, "fa"));
+}
+
+export function filterMahakVariantsForVisitor(
+  rows: MahakProductVariant[],
+  visitorDetailIds: number[],
+): MahakProductVariant[] {
+  if (visitorDetailIds.length === 0) return rows;
+  const allowed = new Set(visitorDetailIds);
+  return rows.filter((row) => allowed.has(row.productDetailId));
 }

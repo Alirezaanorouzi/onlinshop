@@ -1,5 +1,9 @@
-import { and, eq, like, or, sql } from "drizzle-orm";
+import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 import type { MahakProductVariant } from "@/lib/mahak-catalog";
+import {
+  emptyMahakRowVersions,
+  type MahakRowVersions,
+} from "@/lib/mahak-catalog";
 import {
   mahakSyncMeta,
   mahakVariantStock,
@@ -12,6 +16,15 @@ import { isVariantInStock, rowToProduct } from "@/lib/catalog-meta";
 import { variantKeysForProduct } from "@/lib/mahak-match";
 
 const LAST_SYNC_KEY = "last_stock_sync_at";
+const ROW_VERSIONS_KEY = "row_versions";
+const VISITOR_DETAIL_IDS_KEY = "visitor_detail_ids";
+
+function isMahakEnvConfigured(): boolean {
+  return (
+    (process.env.MAHAK_USERNAME?.trim().length ?? 0) > 0 &&
+    (process.env.MAHAK_PASSWORD?.trim().length ?? 0) > 0
+  );
+}
 
 export type VariantAvailability = {
   inStock: boolean;
@@ -45,6 +58,10 @@ export function getVariantAvailability(
       source: "mahak",
       syncedAt: row.syncedAt,
     };
+  }
+
+  if (isMahakEnvConfigured()) {
+    return { inStock: false, quantity: 0, source: "mahak", syncedAt: null };
   }
 
   const productRow = db
@@ -85,6 +102,86 @@ export function getVariantAvailability(
     source: "catalog",
     syncedAt: null,
   };
+}
+
+export function replaceMahakVariantStockSnapshot(
+  rows: {
+    mahakProductDetailId: number;
+    mahakProductId: number;
+    productName: string;
+    color: string | null;
+    size: string | null;
+    barcode: string | null;
+    stock: number;
+    priceRial: number;
+    updatedAt: Date;
+  }[],
+) {
+  const db = getDb();
+  db.transaction((tx) => {
+    tx.delete(mahakVariantStock).run();
+  });
+  upsertMahakVariantStock(rows);
+}
+
+export function deleteMahakVariantStockIds(ids: number[]) {
+  if (ids.length === 0) return;
+  const db = getDb();
+  db.delete(mahakVariantStock)
+    .where(inArray(mahakVariantStock.mahakProductDetailId, ids))
+    .run();
+}
+
+export function deleteMahakVariantStockNotIn(keepIds: number[]) {
+  const db = getDb();
+  if (keepIds.length === 0) return;
+  const keep = new Set(keepIds);
+  const drop = db
+    .select({ id: mahakVariantStock.mahakProductDetailId })
+    .from(mahakVariantStock)
+    .all()
+    .map((row) => row.id)
+    .filter((id) => !keep.has(id));
+  deleteMahakVariantStockIds(drop);
+}
+
+export function patchMahakVariantStockQuantities(
+  updates: { mahakProductDetailId: number; stock: number; updatedAt: Date }[],
+) {
+  const db = getDb();
+  for (const row of updates) {
+    db.update(mahakVariantStock)
+      .set({
+        stock: Math.max(0, Math.floor(row.stock)),
+        updatedAt: row.updatedAt,
+      })
+      .where(eq(mahakVariantStock.mahakProductDetailId, row.mahakProductDetailId))
+      .run();
+  }
+}
+
+export function patchMahakProductNames(
+  updates: { mahakProductId: number; productName: string }[],
+) {
+  const db = getDb();
+  for (const row of updates) {
+    if (!row.productName) continue;
+    db.update(mahakVariantStock)
+      .set({ productName: row.productName })
+      .where(eq(mahakVariantStock.mahakProductId, row.mahakProductId))
+      .run();
+  }
+}
+
+export function getMahakProductNameMap(): Map<number, string> {
+  const db = getDb();
+  const map = new Map<number, string>();
+  for (const row of db.select().from(mahakVariantStock).all()) {
+    if (row.mahakProductId && row.productName) {
+      map.set(row.mahakProductId, row.productName);
+    }
+  }
+  return map;
 }
 
 export function upsertMahakVariantStock(
@@ -307,6 +404,7 @@ export function listMahakVariantsFromDb(): MahakProductVariant[] {
 }
 
 export type MahakPickerRow = {
+  mahakProductId: number;
   mahakProductDetailId: number;
   productName: string;
   color: string | null;
@@ -334,6 +432,7 @@ export function listMahakPickerRows(search?: string): MahakPickerRow[] {
   }
   return rows
     .map((row) => ({
+      mahakProductId: row.mahakProductId ?? 0,
       mahakProductDetailId: row.mahakProductDetailId,
       productName: row.productName,
       color: row.color,
@@ -381,6 +480,60 @@ export function countMahakVariantStockRows(): number {
     .from(mahakVariantStock)
     .get();
   return row?.count ?? 0;
+}
+
+function readMeta(key: string): string | null {
+  const db = getDb();
+  const row = db
+    .select()
+    .from(mahakSyncMeta)
+    .where(eq(mahakSyncMeta.key, key))
+    .get();
+  return row?.value ?? null;
+}
+
+function writeMeta(key: string, value: string) {
+  const db = getDb();
+  db.insert(mahakSyncMeta)
+    .values({ key, value })
+    .onConflictDoUpdate({
+      target: mahakSyncMeta.key,
+      set: { value },
+    })
+    .run();
+}
+
+export function getMahakRowVersions(): MahakRowVersions {
+  const raw = readMeta(ROW_VERSIONS_KEY);
+  if (!raw) return emptyMahakRowVersions();
+  try {
+    const parsed = JSON.parse(raw) as Partial<MahakRowVersions>;
+    return { ...emptyMahakRowVersions(), ...parsed };
+  } catch {
+    return emptyMahakRowVersions();
+  }
+}
+
+export function setMahakRowVersions(versions: MahakRowVersions) {
+  writeMeta(ROW_VERSIONS_KEY, JSON.stringify(versions));
+}
+
+export function getMahakVisitorDetailIds(): number[] {
+  const raw = readMeta(VISITOR_DETAIL_IDS_KEY);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((id) => Number(id))
+      .filter((id) => Number.isFinite(id) && id > 0);
+  } catch {
+    return [];
+  }
+}
+
+export function setMahakVisitorDetailIds(ids: number[]) {
+  writeMeta(VISITOR_DETAIL_IDS_KEY, JSON.stringify([...new Set(ids)]));
 }
 
 export { variantKeysForProduct };

@@ -1,8 +1,10 @@
 import { assertAdmin } from "@/lib/admin-auth";
-import { normalizeMahakLinks, type MahakLinkBody } from "@/lib/admin-product-validate";
+import { type MahakLinkBody } from "@/lib/admin-product-validate";
 import { persistMahakLinksForProduct } from "@/lib/admin-product-mahak";
 import { getProductBySlug } from "@/lib/catalog-db";
 import { isSqliteCatalog } from "@/lib/env";
+import { listMahakVariantsFromDb } from "@/lib/mahak-inventory-db";
+import { buildLinksForMahakProduct } from "@/lib/mahak-match";
 
 export async function PUT(
   request: Request,
@@ -28,8 +30,30 @@ export async function PUT(
     return Response.json({ error: "Not found" }, { status: 404 });
   }
 
-  const body = (await request.json()) as { links?: MahakLinkBody[] };
-  if (!Array.isArray(body.links)) {
+  const body = (await request.json()) as {
+    links?: MahakLinkBody[];
+    mahakProductId?: number;
+  };
+
+  let links = body.links;
+  if (body.mahakProductId != null) {
+    const productId = Number(body.mahakProductId);
+    if (!Number.isFinite(productId) || productId <= 0) {
+      return Response.json({ error: "invalid mahakProductId" }, { status: 400 });
+    }
+    const details = listMahakVariantsFromDb().filter(
+      (row) => row.productId === productId,
+    );
+    if (details.length === 0) {
+      return Response.json(
+        { error: "کالای محک در کش سایت پیدا نشد — اول لیست محک را بروزرسانی کنید." },
+        { status: 400 },
+      );
+    }
+    links = buildLinksForMahakProduct(product.colors, product.sizes, details);
+  }
+
+  if (!Array.isArray(links)) {
     return Response.json({ error: "links array required" }, { status: 400 });
   }
 
@@ -37,7 +61,7 @@ export async function PUT(
     slug,
     product.colors,
     product.sizes,
-    body.links,
+    links,
   );
 
   return Response.json({ ok: true, saved });

@@ -2,7 +2,14 @@ import "server-only";
 
 import { isVariantInStock } from "@/lib/catalog-meta";
 import { getProductsBySlugs } from "@/lib/catalog-server";
-import type { CartLine } from "@/lib/types";
+import { getVariantAvailability } from "@/lib/mahak-inventory-db";
+import type { CartLine, Product } from "@/lib/types";
+
+function lineInStock(product: Product, size: string, color: string): boolean {
+  const availability = getVariantAvailability(product.slug, color, size);
+  if (availability.source === "mahak") return availability.inStock;
+  return isVariantInStock(product, size, color);
+}
 
 const MAX_LINE_QTY = 99;
 
@@ -54,7 +61,7 @@ export function calculateCartTotalTomans(lines: CartLine[]): {
     if (!product) {
       return { total: 0, error: `محصول نامعتبر: ${line.productSlug}` };
     }
-    if (!isVariantInStock(product, line.size, line.color)) {
+    if (!lineInStock(product, line.size, line.color)) {
       return { total: 0, error: `موجودی کافی نیست: ${product.name}` };
     }
     total += product.price * line.quantity;

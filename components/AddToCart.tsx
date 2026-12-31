@@ -8,16 +8,6 @@ import type { Product } from "@/lib/types";
 
 type VariantStock = { color: string; size: string; inStock: boolean };
 
-function stockFromMap(
-  map: Map<string, boolean>,
-  color: string,
-  size: string,
-  fallback: boolean,
-): boolean {
-  const hit = map.get(`${color}\0${size}`);
-  return hit ?? fallback;
-}
-
 export function AddToCart({ product }: { product: Product }) {
   const { addItem } = useCart();
   const [color, setColor] = useState(product.colors[0]?.id ?? "");
@@ -26,6 +16,9 @@ export function AddToCart({ product }: { product: Product }) {
   const [added, setAdded] = useState(false);
   const [stockByVariant, setStockByVariant] = useState<Map<string, boolean>>(
     () => new Map(),
+  );
+  const [stockSource, setStockSource] = useState<"mahak" | "catalog" | null>(
+    null,
   );
   const [stockLoaded, setStockLoaded] = useState(false);
 
@@ -41,16 +34,18 @@ export function AddToCart({ product }: { product: Product }) {
         );
         if (!res.ok) return;
         const data = (await res.json()) as {
+          source?: "mahak" | "catalog";
           variants?: VariantStock[];
         };
-        if (cancelled || !data.variants?.length) return;
+        if (cancelled) return;
+        setStockSource(data.source ?? "catalog");
         const next = new Map<string, boolean>();
-        for (const v of data.variants) {
+        for (const v of data.variants ?? []) {
           next.set(`${v.color}\0${v.size}`, v.inStock);
         }
         setStockByVariant(next);
       } catch {
-        // Keep catalog fallbacks.
+        // Keep previous / catalog fallbacks only when Mahak is off.
       } finally {
         if (!cancelled) setStockLoaded(true);
       }
@@ -66,8 +61,13 @@ export function AddToCart({ product }: { product: Product }) {
   const catalogInStock = (s: string, c: string) =>
     isVariantInStock(product, s, c);
 
-  const variantInStock = (s: string, c: string) =>
-    stockFromMap(stockByVariant, c, s, catalogInStock(s, c));
+  const variantInStock = (s: string, c: string) => {
+    if (stockSource === "mahak") {
+      return stockByVariant.get(`${c}\0${s}`) ?? false;
+    }
+    const hit = stockByVariant.get(`${c}\0${s}`);
+    return hit ?? catalogInStock(s, c);
+  };
 
   const inStock = variantInStock(size, color);
 

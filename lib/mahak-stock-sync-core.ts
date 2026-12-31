@@ -1,14 +1,14 @@
 import type { MahakProductVariant } from "@/lib/mahak-catalog";
 import {
   getMahakDetailMap,
+  listMahakVariantsFromDb,
   listShopProductsForMahakSync,
+  replaceMahakVariantStockSnapshot,
   replaceProductVariantAvailability,
   setMahakLastSyncAt,
   upsertMahakVariantStock,
-  upsertProductMahakVariantLink,
   variantKeysForProduct,
 } from "@/lib/mahak-inventory-db";
-import { resolveMahakDetailForVariant } from "@/lib/mahak-match";
 
 export type MahakStockSyncResult = {
   ok: boolean;
@@ -20,25 +20,40 @@ export type MahakStockSyncResult = {
   syncedAt: string;
 };
 
-/** Write Mahak variant rows into SQLite and rebuild shop availability. */
+function stockRowsFromMahak(
+  mahakRows: MahakProductVariant[],
+  syncedAt: Date,
+) {
+  return mahakRows.map((row) => ({
+    mahakProductDetailId: row.productDetailId,
+    mahakProductId: row.productId,
+    productName: row.productName,
+    color: row.color,
+    size: row.size,
+    barcode: row.barcode,
+    stock: row.stock,
+    priceRial: row.price1,
+    updatedAt: syncedAt,
+  }));
+}
+
+/** Write Mahak variant rows into SQLite and rebuild shop availability from links only. */
 export function applyMahakStockRows(
   mahakRows: MahakProductVariant[],
   syncedAt = new Date(),
+  options?: { replaceSnapshot?: boolean },
 ): Omit<MahakStockSyncResult, "skipped" | "reason"> & { ok: true } {
-  upsertMahakVariantStock(
-    mahakRows.map((row) => ({
-      mahakProductDetailId: row.productDetailId,
-      mahakProductId: row.productId,
-      productName: row.productName,
-      color: row.color,
-      size: row.size,
-      barcode: row.barcode,
-      stock: row.stock,
-      priceRial: row.price1,
-      updatedAt: syncedAt,
-    })),
-  );
+  const payload = stockRowsFromMahak(mahakRows, syncedAt);
+  if (options?.replaceSnapshot) {
+    replaceMahakVariantStockSnapshot(payload);
+  } else {
+    upsertMahakVariantStock(payload);
+  }
 
+  const snapshot = listMahakVariantsFromDb();
+  const stockByDetailId = new Map(
+    snapshot.map((row) => [row.productDetailId, row]),
+  );
   const detailMap = getMahakDetailMap();
   const shopProducts = listShopProductsForMahakSync();
   const availability: {
@@ -60,25 +75,9 @@ export function applyMahakStockRows(
     const keys = variantKeysForProduct(sizes, colors);
     for (const { color, size } of keys) {
       const mapKey = `${product.slug}\0${color}\0${size}`;
-      const forcedId = detailMap.get(mapKey);
-      const mahakDetail = resolveMahakDetailForVariant(
-        product.name,
-        color,
-        size,
-        colors,
-        mahakRows,
-        forcedId,
-      );
-
-      if (mahakDetail && forcedId == null) {
-        upsertProductMahakVariantLink(
-          product.slug,
-          color,
-          size,
-          mahakDetail.productDetailId,
-        );
-      }
-
+      const detailId = detailMap.get(mapKey);
+      const mahakDetail =
+        detailId != null ? stockByDetailId.get(detailId) : undefined;
       const quantity = mahakDetail
         ? Math.max(0, Math.floor(mahakDetail.stock))
         : 0;
@@ -101,7 +100,7 @@ export function applyMahakStockRows(
 
   return {
     ok: true,
-    mahakVariants: mahakRows.length,
+    mahakVariants: snapshot.length,
     shopVariants: availability.length,
     mapped,
     syncedAt: syncedAt.toISOString(),

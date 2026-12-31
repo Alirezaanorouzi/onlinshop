@@ -163,13 +163,21 @@ export async function mahakFetch(
   return body;
 }
 
+/** Raw `POST /Sync/GetAllData` objects (products, details, stock, visitor products). */
+export async function fetchMahakSyncObjects(
+  rowVersions?: Parameters<typeof buildMahakProductSyncRequest>[0],
+): Promise<Record<string, unknown>> {
+  const body = await mahakFetch("/Sync/GetAllData", {
+    method: "POST",
+    body: buildMahakProductSyncRequest(rowVersions),
+  });
+  return getMahakSyncObjects(body);
+}
+
 /** Products with color/size/stock from `POST /Sync/GetAllData` → `data.objects`. */
 export async function fetchMahakProductVariants(options?: {
   storeId?: number;
 }): Promise<MahakProductVariant[]> {
-  const body = await mahakFetch("/Sync/GetAllData", {
-    method: "POST",
-    body: buildMahakProductSyncRequest(),
-  });
-  return listMahakProductVariants(getMahakSyncObjects(body), options);
+  const objects = await fetchMahakSyncObjects();
+  return listMahakProductVariants(objects, options);
 }

@@ -55,6 +55,7 @@ export type MahakLinkInput = {
 };
 
 export type MahakPickerVariant = {
+  mahakProductId: number;
   mahakProductDetailId: number;
   productName: string;
   color: string | null;
@@ -90,6 +91,27 @@ export async function saveAdminMahakLinks(
     {
       method: "PUT",
       body: JSON.stringify({ links }),
+    },
+  );
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(text || "ذخیرهٔ اتصال محک ناموفق");
+  }
+  return (await response.json()) as {
+    ok: boolean;
+    saved: { count: number; links: MahakLinkInput[] };
+  };
+}
+
+export async function saveAdminMahakProductLink(
+  slug: string,
+  mahakProductId: number,
+) {
+  const response = await adminFetch(
+    `/api/admin/products/${encodeURIComponent(slug)}/mahak-links`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ mahakProductId }),
     },
   );
   if (!response.ok) {

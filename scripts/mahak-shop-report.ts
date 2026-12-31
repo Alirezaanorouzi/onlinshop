@@ -8,7 +8,6 @@ import {
   productVariantAvailability,
   products,
 } from "../db/schema";
-import { normalizeCatalogName } from "../lib/mahak-match";
 
 function loadEnvLocal() {
   const file = path.join(process.cwd(), ".env.local");
@@ -70,42 +69,11 @@ if (links.length > 0) {
   }
 }
 
-const nameMatches: {
-  slug: string;
-  shopName: string;
-  detail: number;
-  mahakName: string;
-  stock: number;
-}[] = [];
-for (const row of mahakRows) {
-  const shop = shopList.find(
-    (p) => normalizeCatalogName(p.name) === normalizeCatalogName(row.productName),
-  );
-  if (shop) {
-    nameMatches.push({
-      slug: shop.slug,
-      shopName: shop.name,
-      detail: row.mahakProductDetailId,
-      mahakName: row.productName,
-      stock: row.stock,
-    });
-  }
-}
-
-console.log("\n--- Auto match by exact product name ---");
-console.log(`Count: ${nameMatches.length}`);
-for (const x of nameMatches) {
-  console.log(
-    `  ${x.shopName} → detail=${x.detail} stock=${x.stock} (/${x.slug})`,
-  );
-}
-
 const mahakOnly = mahakRows.filter(
   (row) =>
-    !links.some((l) => l.mahakProductDetailId === row.mahakProductDetailId) &&
-    !nameMatches.some((m) => m.detail === row.mahakProductDetailId),
+    !links.some((l) => l.mahakProductDetailId === row.mahakProductDetailId),
 );
-console.log("\n--- In Mahak, not linked & no name match on shop ---");
+console.log("\n--- In Mahak, not linked to any shop variant ---");
 console.log(`Count: ${mahakOnly.length}`);
 for (const row of mahakOnly) {
   console.log(

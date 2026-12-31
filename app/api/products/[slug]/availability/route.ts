@@ -1,8 +1,10 @@
+import { getProductBySlug } from "@/lib/catalog-db";
 import {
   getVariantAvailability,
   listVariantAvailabilityForProduct,
 } from "@/lib/mahak-inventory-db";
 import { isMahakConfigured } from "@/lib/mahak";
+import { variantKeysForProduct } from "@/lib/mahak-match";
 
 export const dynamic = "force-dynamic";
 
@@ -18,15 +20,40 @@ export async function GET(
   if (!color && !size) {
     const rows = listVariantAvailabilityForProduct(slug);
     const syncedAt = rows.find((r) => r.syncedAt)?.syncedAt ?? null;
+    if (rows.length > 0) {
+      return Response.json({
+        source: "mahak",
+        syncedAt: syncedAt?.toISOString() ?? null,
+        variants: rows.map((r) => ({
+          color: r.color,
+          size: r.size,
+          inStock: r.inStock,
+          quantity: r.quantity,
+        })),
+      });
+    }
+
+    if (isMahakConfigured()) {
+      const product = getProductBySlug(slug);
+      const keys = product
+        ? variantKeysForProduct(product.sizes, product.colors)
+        : [];
+      return Response.json({
+        source: "mahak",
+        syncedAt: null,
+        variants: keys.map((k) => ({
+          color: k.color,
+          size: k.size,
+          inStock: false,
+          quantity: 0,
+        })),
+      });
+    }
+
     return Response.json({
-      source: rows.length > 0 ? "mahak" : isMahakConfigured() ? "mahak" : "catalog",
-      syncedAt: syncedAt?.toISOString() ?? null,
-      variants: rows.map((r) => ({
-        color: r.color,
-        size: r.size,
-        inStock: r.inStock,
-        quantity: r.quantity,
-      })),
+      source: "catalog",
+      syncedAt: null,
+      variants: [],
     });
   }
 
